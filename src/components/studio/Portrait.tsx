@@ -58,7 +58,7 @@ export function Portrait() {
       const dw = img.naturalWidth * s;
       const dh = img.naturalHeight * s;
       x.filter = filter;
-      x.drawImage(img, (W - dw) / 2, (H - dh) * 0.25, dw, dh);
+      x.drawImage(img, (W - dw) / 2, (H - dh) * 0.5, dw, dh);
       x.filter = "none";
     }
 
