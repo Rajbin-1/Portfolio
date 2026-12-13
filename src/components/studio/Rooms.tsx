@@ -690,6 +690,7 @@ export function Rooms() {
             {rooms.map((room, i) => (
               <li
                 key={room.id}
+                id={room.id}
                 ref={(el) => {
                   unitRefs.current[i] = el;
                 }}

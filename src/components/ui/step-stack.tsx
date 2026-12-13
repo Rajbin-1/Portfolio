@@ -179,8 +179,9 @@ export function StepStack({
 
     let running = false;
     let visible = true;
+    let disposed = false;
     const wake = () => {
-      if (running || !visible) return;
+      if (disposed || running || !visible) return;
       running = true;
       then = performance.now();
       raf = requestAnimationFrame(frame);
@@ -207,11 +208,13 @@ export function StepStack({
     });
     ro.observe(pane);
     document.fonts.ready.then(() => {
+      if (disposed) return;
       layout();
       wake();
     });
     wake();
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       scrollParent?.removeEventListener("scroll", onScroll);
       window.removeEventListener("scroll", onScroll);
