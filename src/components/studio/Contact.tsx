@@ -117,7 +117,7 @@ export function Contact() {
         <footer className="footer">
           <div className="footer-cols">
             <div>
-              <h4 className="mono">Builds</h4>
+              <h3 className="mono">Builds</h3>
               <ul className="footer-rooms">
                 {rooms.map((r, i) => (
                   <li key={r.id}>
@@ -136,7 +136,7 @@ export function Contact() {
             </div>
 
             <div>
-              <h4 className="mono">Pages</h4>
+              <h3 className="mono">Pages</h3>
               <ul>
                 <li>
                   <a href="#top">Home</a>
@@ -154,7 +154,7 @@ export function Contact() {
             </div>
 
             <div>
-              <h4 className="mono">Links</h4>
+              <h3 className="mono">Links</h3>
               <ul>
                 {profile.links.map((l) => (
                   <li key={l.href}>
@@ -173,7 +173,7 @@ export function Contact() {
             </div>
 
             <div>
-              <h4 className="mono">Info</h4>
+              <h3 className="mono">Info</h3>
               <ul>
                 <li>{profile.org}</li>
                 <li>{profile.place}</li>

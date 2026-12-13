@@ -71,12 +71,31 @@
     />
 
     <meta name="theme-color" content="#E7E3DD" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Hero Portrait Preload + Non-Render-Blocking Google Fonts (CORP/COEP safe) -->
     <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/images/rajbin-portrait.webp"
+      fetchpriority="high"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link
+      id="gfonts"
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap"
       rel="stylesheet"
+      media="print"
+      crossorigin="anonymous"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap"
+        rel="stylesheet"
+        crossorigin="anonymous"
+      />
+    </noscript>
 
     <!-- Schema.org Structured Data (Google Search Site Name, ProfilePage & Builds) -->
     <script type="application/ld+json">
@@ -88,6 +107,7 @@
             "@id": "https://rajbinkarki.vercel.app/#website",
             "url": "https://rajbinkarki.vercel.app/",
             "name": "Rajbin Karki",
+            "description": "Portfolio of Rajbin Karki, a software and systems developer in Kathmandu, Nepal building local systems, offline-first utilities, and web products.",
             "alternateName": [
               "Rajbin Karki Portfolio",
               "rajbinkarki.vercel.app"
@@ -102,6 +122,10 @@
             "@id": "https://rajbinkarki.vercel.app/#profilepage",
             "url": "https://rajbinkarki.vercel.app/",
             "name": "Rajbin Karki — Software & Systems Developer | Portfolio",
+            "description": "Official portfolio of Rajbin Karki featuring active software builds, developer background, and contact links.",
+            "dateCreated": "2026-01-15T00:00:00+05:45",
+            "dateModified": "2026-12-13T00:00:00+05:45",
+            "inLanguage": "en",
             "isPartOf": {
               "@id": "https://rajbinkarki.vercel.app/#website"
             },
@@ -164,37 +188,94 @@
           },
           {
             "@type": "ItemList",
+            "@id": "https://rajbinkarki.vercel.app/#builds",
             "name": "Selected Software Builds by Rajbin Karki",
+            "numberOfItems": 5,
             "itemListElement": [
               {
                 "@type": "ListItem",
                 "position": 1,
-                "name": "White Base",
-                "url": "https://github.com/Rajbin-1/WhiteBase"
+                "url": "https://github.com/Rajbin-1/WhiteBase",
+                "item": {
+                  "@type": "SoftwareApplication",
+                  "name": "White Base",
+                  "description": "Modular local system that runs focused models on everyday hardware without cloud APIs.",
+                  "url": "https://github.com/Rajbin-1/WhiteBase",
+                  "applicationCategory": "DeveloperApplication",
+                  "operatingSystem": "Cross-platform",
+                  "programmingLanguage": ["Python", "JavaScript"],
+                  "author": {
+                    "@id": "https://rajbinkarki.vercel.app/#person"
+                  }
+                }
               },
               {
                 "@type": "ListItem",
                 "position": 2,
-                "name": "AetherNode",
-                "url": "https://github.com/Rajbin-1/AetherNode"
+                "url": "https://github.com/Rajbin-1/AetherNode",
+                "item": {
+                  "@type": "SoftwareApplication",
+                  "name": "AetherNode",
+                  "description": "Local inference gateway and model registry layer for unified offline execution.",
+                  "url": "https://github.com/Rajbin-1/AetherNode",
+                  "applicationCategory": "DeveloperApplication",
+                  "operatingSystem": "Cross-platform",
+                  "programmingLanguage": ["Python", "JavaScript", "TypeScript"],
+                  "author": {
+                    "@id": "https://rajbinkarki.vercel.app/#person"
+                  }
+                }
               },
               {
                 "@type": "ListItem",
                 "position": 3,
-                "name": "Swaroop",
-                "url": "https://swaroopnp.vercel.app"
+                "url": "https://swaroopnp.vercel.app",
+                "item": {
+                  "@type": "SoftwareApplication",
+                  "name": "Swaroop",
+                  "description": "Nepali teen skincare planner adapting routines to local UV, AQI, and NPR pricing.",
+                  "url": "https://swaroopnp.vercel.app",
+                  "applicationCategory": "LifestyleApplication",
+                  "operatingSystem": "Web",
+                  "programmingLanguage": ["TypeScript", "JavaScript"],
+                  "author": {
+                    "@id": "https://rajbinkarki.vercel.app/#person"
+                  }
+                }
               },
               {
                 "@type": "ListItem",
                 "position": 4,
-                "name": "Offline Ride Nepal",
-                "url": "https://rajbinkarki.vercel.app/#offline-ride-nepal"
+                "url": "https://rajbinkarki.vercel.app/#offline-ride-nepal",
+                "item": {
+                  "@type": "SoftwareApplication",
+                  "name": "Offline Ride Nepal",
+                  "description": "Offline-first Nepal transit and ride utility built for low-connectivity routes.",
+                  "url": "https://rajbinkarki.vercel.app/#offline-ride-nepal",
+                  "applicationCategory": "TravelApplication",
+                  "operatingSystem": "Cross-platform",
+                  "programmingLanguage": ["Python", "JavaScript"],
+                  "author": {
+                    "@id": "https://rajbinkarki.vercel.app/#person"
+                  }
+                }
               },
               {
                 "@type": "ListItem",
                 "position": 5,
-                "name": "KANCHA",
-                "url": "https://rajbinkarki.vercel.app/#kancha"
+                "url": "https://rajbinkarki.vercel.app/#kancha",
+                "item": {
+                  "@type": "SoftwareApplication",
+                  "name": "KANCHA",
+                  "description": "On-screen voice assistant helping elders navigate smartphones without complex menus.",
+                  "url": "https://rajbinkarki.vercel.app/#kancha",
+                  "applicationCategory": "UtilitiesApplication",
+                  "operatingSystem": "Cross-platform",
+                  "programmingLanguage": ["Python", "JavaScript"],
+                  "author": {
+                    "@id": "https://rajbinkarki.vercel.app/#person"
+                  }
+                }
               }
             ]
           }
@@ -203,28 +284,142 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>
+    <div id="root">
+      <header class="header">
+        <div class="wrap">
+          <a href="#top" class="brand">Rajbin Karki</a>
+          <nav class="nav" aria-label="Primary">
+            <ul>
+              <li><a href="#top" class="nav-link">Home</a></li>
+              <li><a href="#work" class="nav-link">Builds</a></li>
+              <li><a href="#story" class="nav-link">Story</a></li>
+              <li><a href="#contact" class="nav-link">Contact</a></li>
+              <li>
+                <a href="https://github.com/Rajbin-1" class="nav-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+              </li>
+              <li>
+                <a href="https://www.linkedin.com/in/rajbin-karki-45b5a8378" class="nav-link" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </header>
       <main>
-        <h1>Rajbin Karki — Software &amp; Systems Developer</h1>
-        <p>
-          Kathmandu-based software and systems developer building modular local systems,
-          offline-first tools, web products, and voice accessibility apps.
-        </p>
-        <ul>
-          <li>White Base — Modular local task-routing runtime</li>
-          <li>AetherNode — Local inference gateway and model registry</li>
-          <li>Swaroop — Teen skincare planner adapted to Nepal UV, AQI, and NPR</li>
-          <li>Offline Ride Nepal — Low-connectivity Nepal transit utility</li>
-          <li>KANCHA — Voice navigation assistant for elders</li>
-        </ul>
-        <p>
-          Contact: <a href="mailto:rajbinkarki23@gmail.com">rajbinkarki23@gmail.com</a> ·
-          <a href="https://github.com/Rajbin-1">GitHub</a> ·
-          <a href="https://www.linkedin.com/in/rajbin-karki-45b5a8378">LinkedIn</a>
-        </p>
+        <section class="hero" id="top">
+          <div class="wrap hero-grid">
+            <div class="hero-copy">
+              <p class="eyebrow">Software &amp; Systems Developer — Grade 10, Triyog High School</p>
+              <h1 class="display">
+                Rajbin Karki
+                <span class="dim">Builds Local Systems, Offline Tools &amp; Web Products</span>
+              </h1>
+              <div class="hero-actions">
+                <a href="#work" class="btn btn-dark">Builds</a>
+                <a href="#contact" class="btn btn-ghost">Contact</a>
+              </div>
+            </div>
+            <div class="portrait">
+              <img
+                src="/images/rajbin-portrait.webp"
+                alt="Rajbin Karki portrait"
+                width="920"
+                height="896"
+                fetchpriority="high"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="rooms" id="work" aria-labelledby="rooms-title">
+          <div class="wrap">
+            <h2 id="rooms-title" class="display">Builds behind every door</h2>
+            <ul>
+              <li id="white-base">
+                <h3>White Base</h3>
+                <p>Modular local system that runs focused models on everyday hardware without cloud APIs.</p>
+                <a href="https://github.com/Rajbin-1/WhiteBase" target="_blank" rel="noopener noreferrer">White Base on GitHub</a>
+              </li>
+              <li id="aethernode">
+                <h3>AetherNode</h3>
+                <p>Local inference gateway and model registry layer for unified offline execution.</p>
+                <a href="https://github.com/Rajbin-1/AetherNode" target="_blank" rel="noopener noreferrer">AetherNode on GitHub</a>
+              </li>
+              <li id="swaroop">
+                <h3>Swaroop</h3>
+                <p>Nepali teen skincare planner adapting routines to local UV, AQI, and NPR pricing.</p>
+                <a href="https://swaroopnp.vercel.app" target="_blank" rel="noopener noreferrer">Visit Swaroop</a>
+              </li>
+              <li id="offline-ride-nepal">
+                <h3>Offline Ride Nepal</h3>
+                <p>Offline-first Nepal transit and ride utility built for low-connectivity routes.</p>
+              </li>
+              <li id="kancha">
+                <h3>KANCHA</h3>
+                <p>On-screen voice assistant helping elders navigate smartphones without complex menus.</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="story" id="story" aria-labelledby="story-title">
+          <div class="wrap">
+            <h2 id="story-title" class="display">Rewind the tape</h2>
+            <ol>
+              <li>
+                <h3>Business &amp; Enterprise Club</h3>
+                <p>2026 — President, Triyog High School, Kathmandu.</p>
+              </li>
+              <li>
+                <h3>CodeGreen Coding Contest</h3>
+                <p>2026 — Co-Organizer, environment-focused inter-grade coding contest.</p>
+              </li>
+              <li>
+                <h3>Local &amp; Offline Tools</h3>
+                <p>2025 — White Base, AetherNode, and Offline Ride Nepal.</p>
+              </li>
+              <li>
+                <h3>Swaroop &amp; KANCHA</h3>
+                <p>2025 — Skincare utility for Nepal and voice navigation for elders.</p>
+              </li>
+              <li>
+                <h3>Science &amp; Tech Competitions</h3>
+                <p>2024 — 1st at KMC Techno Fest 5.0 and 3rd at Southwestern Science Exhibition.</p>
+              </li>
+              <li>
+                <h3>Debate, Academics &amp; Chess</h3>
+                <p>2024 — 25 World Scholar's Cup medals (40+ total medals) and 1st in Chess.</p>
+              </li>
+              <li>
+                <h3>Starting with Python &amp; JS</h3>
+                <p>2023 — First local utilities and web interfaces.</p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="contact" id="contact" aria-labelledby="contact-title">
+          <div class="wrap">
+            <h2 id="contact-title" class="display">Got a problem? Let&apos;s build.</h2>
+            <p>
+              Contact: <a href="mailto:rajbinkarki23@gmail.com">rajbinkarki23@gmail.com</a> ·
+              <a href="https://github.com/Rajbin-1" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+              <a href="https://www.linkedin.com/in/rajbin-karki-45b5a8378" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            </p>
+            <footer class="footer">
+              <div class="footer-cols">
+                <div>
+                  <h3>Info</h3>
+                  <p>Grade 10, Triyog High School · Kathmandu, Nepal</p>
+                </div>
+              </div>
+              <div class="footer-bottom">
+                <span>© 2026 Rajbin Karki</span>
+              </div>
+            </footer>
+          </div>
+        </section>
       </main>
-    </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

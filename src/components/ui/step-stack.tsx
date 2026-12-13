@@ -197,7 +197,7 @@ export function StepStack({
         visible = e.isIntersecting;
         wake();
       },
-      { rootMargin: "100px" },
+      { root: scrollParent ?? undefined, rootMargin: "100px" },
     );
     io.observe(sec);
 
@@ -254,7 +254,6 @@ export function StepStack({
           data-deck
           className="pointer-events-none absolute top-[52%] left-1/2 h-0 w-0"
           style={{ perspectiveOrigin: "0 0" }}
-          aria-hidden="true"
         >
           {steps.map((step, i) => (
             <div
@@ -280,11 +279,6 @@ export function StepStack({
             </div>
           ))}
         </div>
-        <ol className="sr-only">
-          {steps.map((s, i) => (
-            <li key={i}>{s.label}</li>
-          ))}
-        </ol>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { KRISHNA_FINGER_PATH, SudarshanWheel, krishnaHandSrc } from "./Story";
 
-const FILL = 2300;
+const FILL = 2250;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function Loader() {
@@ -43,18 +43,18 @@ export function Loader() {
       lenisRef.current?.start();
       setGone(true);
     };
-    timers.push(window.setTimeout(bailOut, 9000));
+    timers.push(window.setTimeout(bailOut, 7500));
 
-    let loaded = 0.55;
+    let loaded = 0.65;
     document.fonts?.ready.then(() => {
-      loaded = Math.max(loaded, 0.85);
+      loaded = Math.max(loaded, 0.9);
     });
     const onLoad = () => {
       loaded = 1;
     };
     if (document.readyState === "complete") onLoad();
     else window.addEventListener("load", onLoad, { once: true });
-    timers.push(window.setTimeout(onLoad, 5000));
+    timers.push(window.setTimeout(onLoad, 2500));
 
     let angle = 0;
     let lastNow: number | null = null;
@@ -90,14 +90,14 @@ export function Loader() {
     const finish = () => {
       spinningOut = true;
       root.classList.add("out");
-      timers.push(window.setTimeout(ready, 460));
-      timers.push(window.setTimeout(bailOut, 1380));
+      timers.push(window.setTimeout(ready, 320));
+      timers.push(window.setTimeout(bailOut, 1080));
     };
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       num.textContent = "100";
       paint(1, 0);
-      timers.push(window.setTimeout(finish, 360));
+      timers.push(window.setTimeout(finish, 200));
     } else {
       let t0: number | null = null;
       let shown = 0;
@@ -110,13 +110,13 @@ export function Loader() {
 
         if (!spinningOut) {
           const want = Math.min(ease(Math.min(1, (now - t0) / FILL)), loaded);
-          shown += (want - shown) * 0.16;
-          if (want - shown < 0.002) shown = want;
+          shown += (want - shown) * 0.22;
+          if (want - shown < 0.004) shown = want;
           num.textContent = String(Math.round(shown * 100)).padStart(3, "0");
           paint(shown, dt);
           if (shown >= 1 && !finishScheduled) {
             finishScheduled = true;
-            timers.push(window.setTimeout(finish, 220));
+            timers.push(window.setTimeout(finish, 100));
           }
         } else {
           paint(1, dt);
@@ -148,7 +148,10 @@ export function Loader() {
           <img
             src={krishnaHandSrc}
             alt=""
+            width={720}
+            height={1073}
             className="ld-hand-img"
+            decoding="async"
             draggable={false}
           />
         </div>

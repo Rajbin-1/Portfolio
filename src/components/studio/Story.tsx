@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { story } from "./data";
-import krishnaHandSrc from "../../assets/images/krishna_hand_cutout.png";
+import krishnaHandSrc from "../../assets/images/krishna_hand_cutout.webp";
 
 export { krishnaHandSrc };
 export const KRISHNA_FINGER_PATH =
@@ -207,8 +207,11 @@ export function Story() {
             <img
               src={krishnaHandSrc}
               alt=""
+              width={720}
+              height={1073}
               className="chakra-hand"
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div ref={wheelRef} className="chakra-wheel">

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLenis } from "lenis/react";
 import { ProjectDoor, rooms } from "./data";
 import { Arrow } from "./Hero";
+import { StepStack, type Step } from "@/src/components/ui/step-stack";
 
 const ANG = 74;
 
@@ -208,14 +210,23 @@ export function Rooms() {
       setHover(under(e.target as Element));
     };
 
-    const getMobileMetrics = () => {
+    let mobileMetrics = {
+      visibleW: 1,
+      maxShift: 0,
+      travel: 1,
+      unitCenters: units.map(() => 0),
+    };
+
+    const measureMobile = () => {
+      if (window.innerWidth > 780) return;
       const style = getComputedStyle(wall);
       const padL = parseFloat(style.paddingLeft) || 0;
       const padR = parseFloat(style.paddingRight) || 0;
       const visibleW = Math.max(1, wall.clientWidth - padL - padR);
       const maxShift = Math.max(0, doorsEl.scrollWidth - visibleW);
       const travel = Math.max(1, sec.offsetHeight - wall.clientHeight);
-      return { visibleW, maxShift, travel };
+      const unitCenters = units.map((u) => u.offsetLeft + u.offsetWidth / 2);
+      mobileMetrics = { visibleW, maxShift, travel, unitCenters };
     };
 
     let mobileRaf = 0;
@@ -225,19 +236,19 @@ export function Rooms() {
     let manualLockScrollY = 0;
     let dragSuppressUntil = 0;
 
-    const applyShift = (shift: number, visibleW: number) => {
+    const applyShift = (shift: number, visibleW: number, unitCenters: number[]) => {
       currentShift = shift;
       doorsEl.style.transform = `translate3d(${(-shift).toFixed(1)}px, 0, 0)`;
       let best = 0;
       let bestDist = Infinity;
       const viewCenter = shift + visibleW / 2;
-      units.forEach((u, idx) => {
-        const d = Math.abs(u.offsetLeft + u.offsetWidth / 2 - viewCenter);
+      for (let idx = 0; idx < unitCenters.length; idx++) {
+        const d = Math.abs(unitCenters[idx] - viewCenter);
         if (d < bestDist) {
           bestDist = d;
           best = idx;
         }
-      });
+      }
       setMobileDoor(best);
       return best;
     };
@@ -251,7 +262,7 @@ export function Rooms() {
       }
       if (busy) return;
       const sr = sec.getBoundingClientRect();
-      const { visibleW, maxShift, travel } = getMobileMetrics();
+      const { visibleW, maxShift, travel, unitCenters } = mobileMetrics;
       const p = Math.min(1, Math.max(0, -sr.top / travel));
       if (p >= 0.85) setShowManual(true);
       else if (p < 0.08) {
@@ -265,15 +276,14 @@ export function Rooms() {
           return;
         }
       }
-      applyShift(p * maxShift, visibleW);
+      applyShift(p * maxShift, visibleW, unitCenters);
     };
 
     const goMobileDoor = (idx: number) => {
       const clampedIdx = Math.max(0, Math.min(units.length - 1, idx));
-      const u = units[clampedIdx];
-      if (!u) return;
-      const { visibleW, maxShift } = getMobileMetrics();
-      const targetShift = Math.min(maxShift, Math.max(0, u.offsetLeft + u.offsetWidth / 2 - visibleW / 2));
+      if (!units[clampedIdx]) return;
+      const { visibleW, maxShift, unitCenters } = mobileMetrics;
+      const targetShift = Math.min(maxShift, Math.max(0, unitCenters[clampedIdx] - visibleW / 2));
       manualShift = targetShift;
       manualLockScrollY = window.scrollY;
       setMobileDoor(clampedIdx);
@@ -284,7 +294,7 @@ export function Rooms() {
       const step = (now: number) => {
         const t = Math.min(1, (now - t0) / dur);
         const e = 1 - Math.pow(1 - t, 3);
-        applyShift(start + (targetShift - start) * e, visibleW);
+        applyShift(start + (targetShift - start) * e, visibleW, unitCenters);
         if (t < 1) glideRaf = requestAnimationFrame(step);
       };
       glideRaf = requestAnimationFrame(step);
@@ -338,11 +348,11 @@ export function Rooms() {
       touchLastX = t.clientX;
       touchLastT = now;
 
-      const { visibleW, maxShift } = getMobileMetrics();
+      const { visibleW, maxShift, unitCenters } = mobileMetrics;
       const nextShift = Math.min(maxShift, Math.max(0, touchStartShift - dx));
       manualShift = nextShift;
       manualLockScrollY = window.scrollY;
-      applyShift(nextShift, visibleW);
+      applyShift(nextShift, visibleW, unitCenters);
     };
 
     const onTouchEnd = () => {
@@ -353,18 +363,18 @@ export function Rooms() {
       if (!wasHorizontal) return;
 
       dragSuppressUntil = performance.now() + 260;
-      const { visibleW, maxShift } = getMobileMetrics();
+      const { visibleW, maxShift, unitCenters } = mobileMetrics;
       const projected = Math.min(maxShift, Math.max(0, currentShift - touchVx * 180));
       let nearest = 0;
       let bestDist = Infinity;
       const projCenter = projected + visibleW / 2;
-      units.forEach((u, idx) => {
-        const d = Math.abs(u.offsetLeft + u.offsetWidth / 2 - projCenter);
+      for (let idx = 0; idx < unitCenters.length; idx++) {
+        const d = Math.abs(unitCenters[idx] - projCenter);
         if (d < bestDist) {
           bestDist = d;
           nearest = idx;
         }
-      });
+      }
       goMobileDoor(nearest);
     };
 
@@ -384,9 +394,14 @@ export function Rooms() {
       setHover(-1);
     };
 
-    const roMobile = new ResizeObserver(() => syncMobileScroll());
+    const roMobile = new ResizeObserver(() => {
+      measureMobile();
+      syncMobileScroll();
+    });
+    roMobile.observe(sec);
     roMobile.observe(wall);
     roMobile.observe(doorsEl);
+    measureMobile();
     syncMobileScroll();
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -449,7 +464,9 @@ export function Rooms() {
     }
 
     const swallow = (e: Event) => {
-      if ((e.target as Element | null)?.closest?.(".roomv")) return;
+      const target =
+        e.target instanceof Element ? e.target : (e.target as Node | null)?.parentElement;
+      if (target?.closest(".roomv")) return;
       e.preventDefault();
     };
 
@@ -611,8 +628,9 @@ export function Rooms() {
       if (busy || !sec) return;
       let top = sec.getBoundingClientRect().top + window.scrollY;
       if (window.innerWidth <= 780 && units[i]) {
-        const { visibleW, maxShift, travel } = getMobileMetrics();
-        const center = units[i].offsetLeft + units[i].offsetWidth / 2;
+        measureMobile();
+        const { visibleW, maxShift, travel, unitCenters } = mobileMetrics;
+        const center = unitCenters[i];
         const shift = Math.min(maxShift, Math.max(0, center - visibleW / 2));
         const p = maxShift > 0 ? shift / maxShift : 0;
         top += p * travel;
@@ -844,8 +862,6 @@ export function Rooms() {
     </>
   );
 }
-
-import { StepStack, type Step } from "@/src/components/ui/step-stack";
 
 function isLightDoor(hex: string): boolean {
   return hex === "#ebd074" || hex === "#73927b";
@@ -1136,6 +1152,51 @@ function RoomView({
   const next = rooms[(index + 1) % rooms.length];
 
   useEffect(() => {
+    const dialog = roomvRef.current;
+    if (!dialog) return;
+
+    const backgroundNodes = Array.from(
+      document.querySelectorAll<HTMLElement>("header.header, main, .cord, .to-top, .door-cursor"),
+    );
+    const prevInert = backgroundNodes.map((el) => el.inert);
+    backgroundNodes.forEach((el) => {
+      el.inert = true;
+    });
+
+    const getFocusable = () =>
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const focusables = getFocusable();
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      backgroundNodes.forEach((el, idx) => {
+        el.inert = prevInert[idx];
+      });
+    };
+  }, []);
+
+  useEffect(() => {
     if (entered) backRef.current?.focus({ preventScroll: true });
     if (roomvRef.current) roomvRef.current.scrollTop = 0;
   }, [entered, room.id]);
@@ -1149,7 +1210,7 @@ function RoomView({
   const targetUrl = room.live || room.code;
   const visitBtnText = isLightDoor(room.door) ? "#0d0d10" : "#ffffff";
 
-  return (
+  return createPortal(
     <div
       ref={roomvRef}
       className={`roomv ${entered ? "is-in" : ""} ${closing ? "is-closing" : ""}`}
@@ -1237,6 +1298,7 @@ function RoomView({
       </div>
 
       <div className="roomv-veil" aria-hidden="true" />
-    </div>
+    </div>,
+    document.body,
   );
 }

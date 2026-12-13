@@ -42,7 +42,7 @@ export const profile = {
   timeZone: "Asia/Kathmandu",
   email: "rajbinkarki23@gmail.com",
   secondaryEmail: "rajbinkarki22@gmail.com",
-  portraitSrc: "/assets/aistudio/IMG_20261212_193607_2ce06f0a.jpg",
+  portraitSrc: "/images/rajbin-portrait.webp",
   links: [
     { label: "GitHub", display: "github.com/Rajbin-1", href: "https://github.com/Rajbin-1" },
     {

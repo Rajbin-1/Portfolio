@@ -63,6 +63,11 @@ export function Header() {
   const lenis = useLenis();
   const { time, date } = useClock();
   const compactRef = useRef<HTMLDivElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (dropRef.current) dropRef.current.inert = !open;
+  }, [open]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -138,7 +143,7 @@ export function Header() {
           <a
             href={item.href ?? "#work"}
             className={cls}
-            aria-current={isCurrent(item) && item.door === undefined ? "true" : undefined}
+            aria-current={isCurrent(item) && item.door === undefined ? "location" : undefined}
             onClick={(e) => {
               e.preventDefault();
               go(item);
@@ -184,7 +189,7 @@ export function Header() {
             <span className="menu-word">{open ? "Close" : "Menu"}</span>
           </button>
 
-          <div id="nav-drop" className="nav-drop" aria-hidden={!open}>
+          <div ref={dropRef} id="nav-drop" className="nav-drop" aria-hidden={!open}>
             <ul>{renderLinks(drawerNav, "drop-link")}</ul>
             <div className="drop-foot mono">
               <a href={`mailto:${profile.email}`}>Email</a>

@@ -296,6 +296,10 @@ export function Portrait() {
         ref={baseRef}
         src={profile.portraitSrc}
         alt="Rajbin Karki portrait"
+        width={920}
+        height={896}
+        fetchPriority="high"
+        decoding="async"
         referrerPolicy="no-referrer"
         draggable={false}
         onError={() => setMissing(true)}

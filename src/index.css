@@ -13,8 +13,8 @@
   --paper-2: #efece7;
   --card-hi: #f6f4f0;
   --ink: #1c1b1a;
-  --ink-2: #5d5953;
-  --ink-3: #908a83;
+  --ink-2: #524e48;
+  --ink-3: #6c665f;
   --line: rgba(28, 27, 26, 0.11);
   --pill-bg: rgba(255, 255, 255, 0.62);
   --wall: #dad4cf;
@@ -61,8 +61,8 @@
   --paper-2: #1a1917;
   --card-hi: #211f1d;
   --ink: #ece8e1;
-  --ink-2: #aaa49b;
-  --ink-3: #6f6a63;
+  --ink-2: #b5afa6;
+  --ink-3: #968f86;
   --line: rgba(236, 232, 225, 0.1);
   --pill-bg: rgba(255, 255, 255, 0.04);
   --wall: #1f1c1c;
@@ -195,6 +195,32 @@ body {
 
 .btn-ghost:hover {
   background: var(--card-hi);
+}
+
+.btn:focus-visible,
+.pill:focus-visible,
+.drop-link:focus-visible,
+.drop-foot a:focus-visible,
+.doors-manual-btn:focus-visible,
+.doors-manual-dot:focus-visible,
+.roomv-chip:focus-visible,
+.room-visit-btn:focus-visible,
+.live-btn:focus-visible,
+.room-outro-next:focus-visible,
+.room-outro-back:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.contact .btn:focus-visible,
+.copy-chip:focus-visible,
+.deck-card:focus-visible,
+.deck-value:focus-visible,
+.deck-sub a:focus-visible,
+.footer a:focus-visible {
+  outline: 2px solid #f3dc98;
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 .btn-arrow {
@@ -513,6 +539,11 @@ body {
   transition-delay: calc(var(--d, 0) * 90ms);
 }
 
+.hero h1.rise {
+  opacity: 1;
+  transform: none;
+}
+
 html[data-ready] .rise {
   opacity: 1;
   transform: none;
@@ -698,8 +729,8 @@ html[data-ready] .header {
   margin-top: 8px;
   padding: 14px 12px 4px;
   border-top: 1px solid var(--line);
-  color: var(--ink-3);
-  font-size: 10px;
+  color: var(--ink-2);
+  font-size: 11px;
 }
 
 .drop-foot a:hover {
@@ -1135,9 +1166,8 @@ html[data-ready] .header {
   border-radius: 28px;
   background: var(--paper);
   box-shadow: 0 40px 70px -40px rgba(40, 25, 10, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  transform: translateY(calc(-50% + 2.5rem));
-  transition: opacity 1.1s var(--ease-soft) 120ms, transform 1.3s var(--ease-soft) 120ms;
+  opacity: 1;
+  transform: translateY(-50%);
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
@@ -1174,7 +1204,7 @@ html[data-ready] .portrait {
     width: calc(100% - 2 * var(--gutter));
     max-width: 420px;
     margin: 0 auto 36px;
-    transform: translateY(2.5rem);
+    transform: none;
   }
   html[data-ready] .portrait {
     transform: none;
@@ -2027,6 +2057,8 @@ html.walking .to-top {
   z-index: 100;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--rbg) 88%, #09090b) 0%, var(--rbg) 52%, color-mix(in srgb, var(--rbg) 82%, #18181b) 100%);
   color: rgb(var(--rfg));
@@ -2544,7 +2576,7 @@ html.walking .to-top {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  opacity: 0.32;
+  opacity: 0.62;
   transition: opacity 0.6s;
 }
 
@@ -2690,7 +2722,7 @@ html.walking .to-top {
 
 .contact h2 .dim {
   display: block;
-  color: #8e8880;
+  color: #a9a39a;
 }
 
 .contact-grid {
@@ -2846,8 +2878,8 @@ html.walking .to-top {
   gap: 32px;
 }
 
-.footer h4 {
-  color: #8e8880;
+.footer h3 {
+  color: #a9a39a;
   margin-bottom: 16px;
 }
 
@@ -2878,7 +2910,7 @@ html.walking .to-top {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 48px;
-  color: #8e8880;
+  color: #a9a39a;
   font-size: 13px;
 }
 
