@@ -1,38 +1,75 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rajbin Karki — Software &amp; Systems Developer</title>
+
+    <!-- Primary Title & Search Snippet -->
+    <title>Rajbin Karki — Software &amp; Systems Developer | Portfolio</title>
     <meta
       name="description"
-      content="Portfolio of Rajbin Karki, a Kathmandu-based software and systems developer building modular local systems, offline-first utilities, and web products."
+      content="Portfolio of Rajbin Karki, a software and systems developer in Kathmandu, Nepal building White Base, AetherNode, Swaroop, Offline Ride Nepal, and KANCHA."
+    />
+    <meta
+      name="keywords"
+      content="Rajbin Karki, Software Developer Nepal, Systems Developer Kathmandu, White Base, AetherNode, Swaroop Nepal, Offline Ride Nepal, KANCHA, Python, JavaScript"
     />
     <meta name="author" content="Rajbin Karki" />
-    <meta name="robots" content="index, follow" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta
+      name="googlebot"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
     <link rel="canonical" href="https://rajbinkarki.vercel.app/" />
+
+    <!-- Browser & Google Search Circle Logo (Static >= 48x48px 1:1 Icons) -->
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph Link Preview (Instagram, Facebook, LinkedIn, WhatsApp, Discord, Slack, iMessage) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Rajbin Karki" />
     <meta property="og:url" content="https://rajbinkarki.vercel.app/" />
-    <meta property="og:title" content="Rajbin Karki — Software &amp; Systems Developer" />
+    <meta property="og:title" content="Rajbin Karki — Portfolio" />
     <meta
       property="og:description"
-      content="Kathmandu-based developer building modular local architectures, offline-first utilities, and social accessibility projects."
+      content="Software &amp; Systems Developer in Kathmandu, Nepal. Active builds in Python, JavaScript, local systems, and offline-first tools."
     />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://rajbinkarki.vercel.app/og-preview.jpg" />
+    <meta property="og:image:secure_url" content="https://rajbinkarki.vercel.app/og-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
-      property="og:image"
-      content="https://rajbinkarki.vercel.app/assets/aistudio/IMG_20261212_193607_2ce06f0a.jpg"
+      property="og:image:alt"
+      content="Rajbin Karki — Software &amp; Systems Developer Portfolio"
     />
+
+    <!-- Twitter / X Link Preview Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Rajbin Karki — Software &amp; Systems Developer" />
+    <meta name="twitter:url" content="https://rajbinkarki.vercel.app/" />
+    <meta name="twitter:title" content="Rajbin Karki — Portfolio" />
     <meta
       name="twitter:description"
-      content="Kathmandu-based developer building modular local architectures, offline-first utilities, and social accessibility projects."
+      content="Software &amp; Systems Developer in Kathmandu, Nepal. Active builds in Python, JavaScript, local systems, and offline-first tools."
     />
+    <meta name="twitter:image" content="https://rajbinkarki.vercel.app/og-preview.jpg" />
     <meta
-      name="twitter:image"
-      content="https://rajbinkarki.vercel.app/assets/aistudio/IMG_20261212_193607_2ce06f0a.jpg"
+      name="twitter:image:alt"
+      content="Rajbin Karki — Software &amp; Systems Developer Portfolio"
     />
+
     <meta name="theme-color" content="#E7E3DD" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -40,37 +77,116 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Schema.org Structured Data (Google Search Site Name, ProfilePage & Builds) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
+            "@type": "WebSite",
+            "@id": "https://rajbinkarki.vercel.app/#website",
+            "url": "https://rajbinkarki.vercel.app/",
+            "name": "Rajbin Karki",
+            "alternateName": [
+              "Rajbin Karki Portfolio",
+              "rajbinkarki.vercel.app"
+            ],
+            "publisher": {
+              "@id": "https://rajbinkarki.vercel.app/#person"
+            },
+            "inLanguage": "en"
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://rajbinkarki.vercel.app/#profilepage",
+            "url": "https://rajbinkarki.vercel.app/",
+            "name": "Rajbin Karki — Software & Systems Developer | Portfolio",
+            "isPartOf": {
+              "@id": "https://rajbinkarki.vercel.app/#website"
+            },
+            "mainEntity": {
+              "@id": "https://rajbinkarki.vercel.app/#person"
+            },
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://rajbinkarki.vercel.app/og-preview.jpg",
+              "width": 1200,
+              "height": 630
+            }
+          },
+          {
             "@type": "Person",
             "@id": "https://rajbinkarki.vercel.app/#person",
             "name": "Rajbin Karki",
+            "alternateName": "Rajbin",
             "url": "https://rajbinkarki.vercel.app/",
-            "image": "https://rajbinkarki.vercel.app/assets/aistudio/IMG_20261212_193607_2ce06f0a.jpg",
+            "image": {
+              "@type": "ImageObject",
+              "url": "https://rajbinkarki.vercel.app/icon-512.png",
+              "width": 512,
+              "height": 512
+            },
             "jobTitle": "Software & Systems Developer",
+            "description": "Kathmandu-based software and systems developer building modular local architectures, offline-first utilities, and social accessibility tools.",
             "email": "rajbinkarki23@gmail.com",
+            "homeLocation": {
+              "@type": "Place",
+              "name": "Kathmandu, Nepal"
+            },
             "address": {
               "@type": "PostalAddress",
               "addressLocality": "Kathmandu",
               "addressCountry": "NP"
             },
+            "knowsAbout": [
+              "Python",
+              "JavaScript",
+              "TypeScript",
+              "Local Systems",
+              "Offline-First Software",
+              "Web Development"
+            ],
             "sameAs": [
               "https://github.com/Rajbin-1",
               "https://www.linkedin.com/in/rajbin-karki-45b5a8378"
             ]
           },
           {
-            "@type": "WebSite",
-            "@id": "https://rajbinkarki.vercel.app/#website",
-            "url": "https://rajbinkarki.vercel.app/",
-            "name": "Rajbin Karki — Software & Systems Developer",
-            "publisher": {
-              "@id": "https://rajbinkarki.vercel.app/#person"
-            },
-            "inLanguage": "en"
+            "@type": "ItemList",
+            "name": "Selected Software Builds by Rajbin Karki",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "White Base",
+                "url": "https://github.com/Rajbin-1/WhiteBase"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "AetherNode",
+                "url": "https://github.com/Rajbin-1/AetherNode"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "Swaroop",
+                "url": "https://swaroopnp.vercel.app"
+              },
+              {
+                "@type": "ListItem",
+                "position": 4,
+                "name": "Offline Ride Nepal",
+                "url": "https://rajbinkarki.vercel.app/#offline-ride-nepal"
+              },
+              {
+                "@type": "ListItem",
+                "position": 5,
+                "name": "KANCHA",
+                "url": "https://rajbinkarki.vercel.app/#kancha"
+              }
+            ]
           }
         ]
       }
@@ -78,6 +194,27 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>Rajbin Karki — Software &amp; Systems Developer</h1>
+        <p>
+          Kathmandu-based software and systems developer building modular local systems,
+          offline-first tools, web products, and voice accessibility apps.
+        </p>
+        <ul>
+          <li>White Base — Modular local task-routing runtime</li>
+          <li>AetherNode — Local inference gateway and model registry</li>
+          <li>Swaroop — Teen skincare planner adapted to Nepal UV, AQI, and NPR</li>
+          <li>Offline Ride Nepal — Low-connectivity Nepal transit utility</li>
+          <li>KANCHA — Voice navigation assistant for elders</li>
+        </ul>
+        <p>
+          Contact: <a href="mailto:rajbinkarki23@gmail.com">rajbinkarki23@gmail.com</a> ·
+          <a href="https://github.com/Rajbin-1">GitHub</a> ·
+          <a href="https://www.linkedin.com/in/rajbin-karki-45b5a8378">LinkedIn</a>
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
