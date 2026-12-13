@@ -156,7 +156,7 @@ export function Story() {
       const lit = railProg > 0.005;
 
       if (wheelRef.current) {
-        wheelRef.current.style.transform = `translate3d(-50%, -50%, 30px) rotateX(58deg) rotateY(-8deg) rotateZ(${(-secProg * 540).toFixed(2)}deg)`;
+        wheelRef.current.style.transform = `translate3d(-50%, -50%, 130px) rotateX(58deg) rotateY(-8deg) rotateZ(${(-secProg * 540).toFixed(2)}deg)`;
       }
       if (fillRef.current) {
         fillRef.current.style.transform = `scaleY(${railProg.toFixed(4)})`;

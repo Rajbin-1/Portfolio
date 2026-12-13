@@ -774,10 +774,6 @@ export function Rooms() {
                         </span>
                       )}
 
-                      <span
-                        className={`kickplate ${room.variant === "crimson-panel" ? "is-tall" : ""}`}
-                        aria-hidden="true"
-                      />
                       <span className="door-shade" />
                     </span>
                     <span className="sill" />
