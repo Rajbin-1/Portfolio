@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rajbinkarki.vercel.app/sitemap.xml
