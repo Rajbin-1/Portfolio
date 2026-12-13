@@ -76,8 +76,8 @@ export function Loader() {
 
       if (auraRef.current) {
         const glow = Math.pow(Math.min(1, p), 1.45);
-        auraRef.current.style.opacity = (0.14 + glow * 0.86).toFixed(3);
-        auraRef.current.style.transform = `translate3d(-50%, -50%, 10px) scale(${(0.75 + glow * 0.95).toFixed(3)})`;
+        auraRef.current.style.opacity = (0.18 + glow * 0.82).toFixed(3);
+        auraRef.current.style.transform = `translate3d(-50%, -50%, -20px) scale(${(0.8 + glow * 0.9).toFixed(3)})`;
       }
 
       if (handStageRef.current && !spinningOut) {
@@ -168,7 +168,6 @@ export function Loader() {
             </clipPath>
           </defs>
           <g clipPath="url(#ld-krishna-finger-tip-clip)">
-            <rect x="446" y="282" width="84" height="94" className="ld-finger-back" />
             <image
               href={krishnaHandSrc}
               width="848"

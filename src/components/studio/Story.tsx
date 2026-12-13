@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { story } from "./data";
-import krishnaHandSrc from "../../assets/images/krishna_hand_clean_1797085489536.jpg";
+import krishnaHandSrc from "../../assets/images/krishna_hand_cutout.png";
 
 export { krishnaHandSrc };
 export const KRISHNA_FINGER_PATH =
@@ -225,7 +225,6 @@ export function Story() {
               </clipPath>
             </defs>
             <g clipPath="url(#krishna-finger-tip-clip)">
-              <rect x="446" y="282" width="84" height="94" className="chakra-finger-back" />
               <image
                 href={krishnaHandSrc}
                 width="848"
