@@ -46,6 +46,7 @@ function spring(k: number, d: number, render: (v: number) => void) {
 export function Rooms() {
   const secRef = useRef<HTMLElement>(null);
   const wallRef = useRef<HTMLDivElement>(null);
+  const doorsRef = useRef<HTMLUListElement>(null);
   const dinfoRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const unitRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -53,12 +54,19 @@ export function Rooms() {
   const [open, setOpen] = useState<number | null>(null);
   const [entered, setEntered] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [showManual, setShowManual] = useState(false);
+  const [mobileDoor, setMobileDoor] = useState(0);
   const lenis = useLenis();
   const lenisRef = useRef(lenis);
 
-  const api = useRef<{ openDoor: (i: number) => void; leave: (then?: () => void) => void }>({
+  const api = useRef<{
+    openDoor: (i: number) => void;
+    leave: (then?: () => void) => void;
+    goMobileDoor: (i: number) => void;
+  }>({
     openDoor: () => {},
     leave: () => {},
+    goMobileDoor: () => {},
   });
 
   useEffect(() => {
@@ -68,9 +76,10 @@ export function Rooms() {
   useEffect(() => {
     const sec = secRef.current;
     const wall = wallRef.current;
+    const doorsEl = doorsRef.current;
     const dinfo = dinfoRef.current;
     const badge = cursorRef.current;
-    if (!sec || !wall || !dinfo || !badge) return;
+    if (!sec || !wall || !doorsEl || !dinfo || !badge) return;
 
     const units = unitRefs.current.filter(Boolean) as HTMLLIElement[];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -105,9 +114,9 @@ export function Rooms() {
           requestAnimationFrame(() => sec.classList.remove("pre"));
           io?.disconnect();
         },
-        { threshold: 0.18 },
+        { threshold: 0.15 },
       );
-      io.observe(sec);
+      io.observe(wall);
     }
 
     let over = false;
@@ -199,14 +208,186 @@ export function Rooms() {
       setHover(under(e.target as Element));
     };
 
+    const getMobileMetrics = () => {
+      const style = getComputedStyle(wall);
+      const padL = parseFloat(style.paddingLeft) || 0;
+      const padR = parseFloat(style.paddingRight) || 0;
+      const visibleW = Math.max(1, wall.clientWidth - padL - padR);
+      const maxShift = Math.max(0, doorsEl.scrollWidth - visibleW);
+      const travel = Math.max(1, sec.offsetHeight - wall.clientHeight);
+      return { visibleW, maxShift, travel };
+    };
+
+    let mobileRaf = 0;
+    let glideRaf = 0;
+    let manualShift: number | null = null;
+    let currentShift = 0;
+    let manualLockScrollY = 0;
+    let dragSuppressUntil = 0;
+
+    const applyShift = (shift: number, visibleW: number) => {
+      currentShift = shift;
+      doorsEl.style.transform = `translate3d(${(-shift).toFixed(1)}px, 0, 0)`;
+      let best = 0;
+      let bestDist = Infinity;
+      const viewCenter = shift + visibleW / 2;
+      units.forEach((u, idx) => {
+        const d = Math.abs(u.offsetLeft + u.offsetWidth / 2 - viewCenter);
+        if (d < bestDist) {
+          bestDist = d;
+          best = idx;
+        }
+      });
+      setMobileDoor(best);
+      return best;
+    };
+
+    const syncMobileScroll = () => {
+      if (window.innerWidth > 780) {
+        if (doorsEl.style.transform) doorsEl.style.transform = "";
+        manualShift = null;
+        setShowManual(false);
+        return;
+      }
+      if (busy) return;
+      const sr = sec.getBoundingClientRect();
+      const { visibleW, maxShift, travel } = getMobileMetrics();
+      const p = Math.min(1, Math.max(0, -sr.top / travel));
+      if (p >= 0.85) setShowManual(true);
+      else if (p < 0.08) {
+        setShowManual(false);
+        manualShift = null;
+      }
+      if (manualShift !== null) {
+        if (Math.abs(window.scrollY - manualLockScrollY) > 28) {
+          manualShift = null;
+        } else {
+          return;
+        }
+      }
+      applyShift(p * maxShift, visibleW);
+    };
+
+    const goMobileDoor = (idx: number) => {
+      const clampedIdx = Math.max(0, Math.min(units.length - 1, idx));
+      const u = units[clampedIdx];
+      if (!u) return;
+      const { visibleW, maxShift } = getMobileMetrics();
+      const targetShift = Math.min(maxShift, Math.max(0, u.offsetLeft + u.offsetWidth / 2 - visibleW / 2));
+      manualShift = targetShift;
+      manualLockScrollY = window.scrollY;
+      setMobileDoor(clampedIdx);
+      cancelAnimationFrame(glideRaf);
+      const start = currentShift;
+      const t0 = performance.now();
+      const dur = reduced ? 1 : 380;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        applyShift(start + (targetShift - start) * e, visibleW);
+        if (t < 1) glideRaf = requestAnimationFrame(step);
+      };
+      glideRaf = requestAnimationFrame(step);
+    };
+
+    // Direct touch horizontal scroll/swipe across doors on mobile
+    let touchActive = false;
+    let touchAxis: "none" | "x" | "y" = "none";
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStartShift = 0;
+    let touchLastX = 0;
+    let touchLastT = 0;
+    let touchVx = 0;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (window.innerWidth > 780 || busy || e.touches.length !== 1) return;
+      if ((e.target as Element | null)?.closest?.(".doors-manual")) return;
+      const t = e.touches[0];
+      cancelAnimationFrame(glideRaf);
+      touchActive = true;
+      touchAxis = "none";
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchStartShift = currentShift;
+      touchLastX = t.clientX;
+      touchLastT = performance.now();
+      touchVx = 0;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touchActive || window.innerWidth > 780 || busy || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+
+      if (touchAxis === "none") {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        touchAxis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      }
+
+      if (touchAxis === "y") {
+        touchActive = false;
+        return;
+      }
+
+      e.preventDefault();
+      const now = performance.now();
+      const dt = Math.max(8, now - touchLastT);
+      touchVx = (t.clientX - touchLastX) / dt;
+      touchLastX = t.clientX;
+      touchLastT = now;
+
+      const { visibleW, maxShift } = getMobileMetrics();
+      const nextShift = Math.min(maxShift, Math.max(0, touchStartShift - dx));
+      manualShift = nextShift;
+      manualLockScrollY = window.scrollY;
+      applyShift(nextShift, visibleW);
+    };
+
+    const onTouchEnd = () => {
+      if (!touchActive) return;
+      const wasHorizontal = touchAxis === "x";
+      touchActive = false;
+      touchAxis = "none";
+      if (!wasHorizontal) return;
+
+      dragSuppressUntil = performance.now() + 260;
+      const { visibleW, maxShift } = getMobileMetrics();
+      const projected = Math.min(maxShift, Math.max(0, currentShift - touchVx * 180));
+      let nearest = 0;
+      let bestDist = Infinity;
+      const projCenter = projected + visibleW / 2;
+      units.forEach((u, idx) => {
+        const d = Math.abs(u.offsetLeft + u.offsetWidth / 2 - projCenter);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = idx;
+        }
+      });
+      goMobileDoor(nearest);
+    };
+
+    wall.addEventListener("touchstart", onTouchStart, { passive: true });
+    wall.addEventListener("touchmove", onTouchMove, { passive: false });
+    wall.addEventListener("touchend", onTouchEnd, { passive: true });
+    wall.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
     const onScroll = () => {
       if (canHover && px >= 0) setHover(under(document.elementFromPoint(px, py)));
+      cancelAnimationFrame(mobileRaf);
+      mobileRaf = requestAnimationFrame(syncMobileScroll);
     };
 
     const onLeaveDoc = () => {
       px = -1;
       setHover(-1);
     };
+
+    const roMobile = new ResizeObserver(() => syncMobileScroll());
+    roMobile.observe(wall);
+    roMobile.observe(doorsEl);
+    syncMobileScroll();
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -231,7 +412,10 @@ export function Rooms() {
       const blurH = () => {
         if (px < 0 || under(document.elementFromPoint(px, py)) !== i) setHover(-1);
       };
-      const clickH = () => enter(i);
+      const clickH = () => {
+        if (performance.now() < dragSuppressUntil) return;
+        enter(i);
+      };
 
       d.way.addEventListener("pointerenter", enterH);
       d.way.addEventListener("pointerleave", leaveH);
@@ -425,7 +609,14 @@ export function Rooms() {
 
     const openDoor = (i: number) => {
       if (busy || !sec) return;
-      const top = sec.getBoundingClientRect().top + window.scrollY;
+      let top = sec.getBoundingClientRect().top + window.scrollY;
+      if (window.innerWidth <= 780 && units[i]) {
+        const { visibleW, maxShift, travel } = getMobileMetrics();
+        const center = units[i].offsetLeft + units[i].offsetWidth / 2;
+        const shift = Math.min(maxShift, Math.max(0, center - visibleW / 2));
+        const p = maxShift > 0 ? shift / maxShift : 0;
+        top += p * travel;
+      }
       if (Math.abs(window.scrollY - top) > 4) {
         if (lenisRef.current) {
           lenisRef.current.scrollTo(top, { duration: 0.85, easing: (x: number) => 1 - Math.pow(1 - x, 3) });
@@ -438,6 +629,7 @@ export function Rooms() {
         if (Math.abs(window.scrollY - top) > 24 && performance.now() - t0 < 1500) {
           return requestAnimationFrame(settle);
         }
+        syncMobileScroll();
         enter(i);
       };
       requestAnimationFrame(settle);
@@ -445,15 +637,22 @@ export function Rooms() {
 
     const onDoor = (e: Event) => openDoor((e as CustomEvent<number>).detail);
     window.addEventListener("studio:door", onDoor);
-    api.current = { openDoor, leave };
+    api.current = { openDoor, leave, goMobileDoor };
 
     return () => {
       io?.disconnect();
+      roMobile.disconnect();
       sec.classList.remove("pre");
       timers.forEach(window.clearTimeout);
       cancelAnimationFrame(walkRaf);
+      cancelAnimationFrame(mobileRaf);
+      cancelAnimationFrame(glideRaf);
       doors.forEach((d) => d.s.stop());
       cleanups.forEach((f) => f());
+      wall.removeEventListener("touchstart", onTouchStart);
+      wall.removeEventListener("touchmove", onTouchMove);
+      wall.removeEventListener("touchend", onTouchEnd);
+      wall.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
       root.removeEventListener("pointerleave", onLeaveDoc);
@@ -473,12 +672,12 @@ export function Rooms() {
       <section ref={secRef} className="rooms" id="work" aria-labelledby="rooms-title">
         <div ref={wallRef} className="wrap rooms-wall">
           <h2 id="rooms-title" className="sr-only">
-            Active builds, one door per project
+            Builds behind every door
           </h2>
           <p className="display paint" aria-hidden="true">
-            Active builds
+            Builds
             <br />
-            behind every door
+            behind doors
           </p>
 
           <div ref={dinfoRef} className="dinfo" aria-live="polite">
@@ -487,7 +686,7 @@ export function Rooms() {
             <p className="dinfo-summary">{r.summary}</p>
           </div>
 
-          <ul className="doors doors-five">
+          <ul ref={doorsRef} className="doors doors-five">
             {rooms.map((room, i) => (
               <li
                 key={room.id}
@@ -585,18 +784,51 @@ export function Rooms() {
                   </span>
                 </button>
                 <div className="door-caption">
-                  <span className="mono">{room.statusTag}</span>
                   <strong>{room.title}</strong>
-                  <p>{room.summary}</p>
                 </div>
               </li>
             ))}
           </ul>
+          {showManual && (
+            <div className="doors-manual" role="group" aria-label="Door navigation">
+              <button
+                type="button"
+                className="doors-manual-btn"
+                aria-label="Previous door"
+                disabled={mobileDoor <= 0}
+                onClick={() => api.current.goMobileDoor(mobileDoor - 1)}
+              >
+                ‹
+              </button>
+              <div className="doors-manual-dots">
+                {rooms.map((rm, idx) => (
+                  <button
+                    key={rm.id}
+                    type="button"
+                    className={`doors-manual-dot ${mobileDoor === idx ? "is-active" : ""}`}
+                    style={{ "--dot-color": rm.door } as React.CSSProperties}
+                    aria-label={rm.title}
+                    aria-pressed={mobileDoor === idx}
+                    onClick={() => api.current.goMobileDoor(idx)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                className="doors-manual-btn"
+                aria-label="Next door"
+                disabled={mobileDoor >= rooms.length - 1}
+                onClick={() => api.current.goMobileDoor(mobileDoor + 1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
       <div ref={cursorRef} className="door-cursor" aria-hidden="true">
-        Click to enter
+        Enter
       </div>
 
       {open !== null && (
@@ -657,52 +889,52 @@ function getProjectSteps(room: ProjectDoor): Step[] {
   const stepsData = [
     {
       num: "01",
-      tag: "The Concept",
+      tag: "Concept",
       title: room.title,
       body: room.plainDescription,
-      meta: "Core Architecture",
+      meta: "Core",
       points: undefined,
       tags: undefined,
       action: undefined,
     },
     {
       num: "02",
-      tag: "Execution Flow",
-      title: "Local Execution Flow",
+      tag: "Flow",
+      title: "Architecture",
       body: undefined,
       points: room.points,
-      meta: "Zero Cloud Dependency",
+      meta: "Offline",
       tags: undefined,
       action: undefined,
     },
     {
       num: "03",
-      tag: "Tech Stack",
+      tag: "Stack",
       title: room.tech.slice(0, 2).join(" & "),
-      body: "Crafted with lightweight runtimes and minimal external dependencies for instantaneous local response.",
+      body: "Lightweight runtimes with minimal external dependencies.",
       tags: room.tech,
       points: undefined,
-      meta: "Languages & Runtimes",
+      meta: "Runtime",
       action: undefined,
     },
     {
       num: "04",
-      tag: "Real-World Context",
+      tag: "Context",
       title: ctx.title,
       body: ctx.body,
       points: undefined,
       tags: undefined,
-      meta: "Kathmandu, Nepal",
+      meta: "Kathmandu",
       action: undefined,
     },
     {
       num: "05",
-      tag: "Status & Access",
+      tag: "Access",
       title: room.statusTag,
-      body: "Actively developed by Rajbin Karki in Kathmandu, Nepal. Continually tested and refined for practical speed.",
+      body: "Built in Kathmandu for speed and reliability.",
       points: undefined,
       tags: undefined,
-      meta: "Rajbin Karki · Grade 10",
+      meta: "Rajbin",
       action: (
         <div className="mt-[5cqw] pt-[4cqw] border-t border-[color-mix(in_srgb,var(--step-ink,#fafafa)_15%,transparent)] flex flex-wrap gap-[3cqw]">
           {room.live ? (
@@ -717,7 +949,7 @@ function getProjectSteps(room: ProjectDoor): Step[] {
                 boxShadow: `0 8px 24px -4px color-mix(in srgb, ${room.door} 45%, rgba(0, 0, 0, 0.4))`,
               }}
             >
-              <span>{room.liveLabel ?? `Visit ${room.title}`}</span>
+              <span>Visit</span>
               <Arrow size={16} />
             </a>
           ) : room.code ? (
@@ -732,19 +964,19 @@ function getProjectSteps(room: ProjectDoor): Step[] {
                 boxShadow: `0 8px 24px -4px color-mix(in srgb, ${room.door} 45%, rgba(0, 0, 0, 0.4))`,
               }}
             >
-              <span>View Code on GitHub</span>
+              <span>GitHub</span>
               <Arrow size={16} />
             </a>
           ) : (
             <div
-              className="mono text-[3.4cqw] tracking-[0.08em] py-[2.4cqw] px-[4.5cqw] rounded-full inline-block font-semibold"
+              className="mono text-[clamp(11px,3cqw,14px)] tracking-[0.12em] py-[2cqw] px-[4cqw] rounded-full inline-block font-semibold"
               style={{
                 background: "color-mix(in srgb, var(--step-ink, #fafafa) 10%, transparent)",
                 border: "1px solid color-mix(in srgb, var(--step-ink, #fafafa) 20%, transparent)",
                 color: "var(--step-ink, #fafafa)",
               }}
             >
-              Active Build · Link coming soon
+              Soon
             </div>
           )}
         </div>
@@ -752,35 +984,44 @@ function getProjectSteps(room: ProjectDoor): Step[] {
     },
   ];
 
+  const cardAccent = isLightDoor(room.door)
+    ? room.door
+    : `color-mix(in srgb, ${room.door} 62%, #ffffff)`;
+
   return stepsData.map((s, idx) => ({
     label: `${s.num} — ${s.title}: ${s.body || ""}`,
     tint,
     tintInk,
     content: (
       <div
-        className="h-full w-full rounded-[var(--radius)] flex flex-col justify-between [container-type:size]"
-        style={{
-          background: "var(--step-bg, #161619)",
-          border: "1px solid rgba(255, 255, 255, 0.12)",
-          boxShadow:
-            "0 32px 75px -20px rgba(0, 0, 0, 0.55), 0 12px 30px -10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
-          padding: "clamp(24px, 6.4cqw, 42px)",
-        }}
+        className="h-full w-full rounded-[var(--radius)] flex flex-col justify-between [container-type:inline-size]"
+        style={
+          {
+            "--step-ink": "#fafafa",
+            "--step-mute": "rgba(250, 250, 252, 0.78)",
+            "--step-accent": cardAccent,
+            "--step-track": "rgba(255, 255, 255, 0.16)",
+            background: `linear-gradient(155deg, color-mix(in srgb, ${room.door} 44%, #141418) 0%, color-mix(in srgb, ${room.door} 20%, #0b0b0e) 100%)`,
+            border: `1px solid color-mix(in srgb, ${room.door} 55%, rgba(255, 255, 255, 0.14))`,
+            boxShadow: `inset 0 1px 0 color-mix(in srgb, ${room.door} 40%, rgba(255, 255, 255, 0.22))`,
+            padding: "clamp(24px, 6cqw, 46px)",
+          } as React.CSSProperties
+        }
       >
         <div>
           <div className="flex items-start justify-between gap-4">
             <span
-              className="text-[17cqw] font-light leading-[0.8] tracking-[-0.06em] font-mono"
-              style={{ color: "var(--step-accent, #fafafa)" }}
+              className="text-[clamp(48px,14cqw,86px)] font-light leading-[0.8] tracking-[-0.06em] font-mono"
+              style={{ color: "var(--step-accent)" }}
             >
               {s.num}
             </span>
             <span
-              className="mt-2 text-[3.4cqw] font-mono font-semibold tracking-[0.14em] uppercase rounded-full px-[3.2cqw] py-[1.2cqw]"
+              className="mt-2 text-[clamp(11px,3cqw,14px)] font-mono font-semibold tracking-[0.14em] uppercase rounded-full px-[3cqw] py-[1.1cqw]"
               style={{
-                background: "color-mix(in srgb, var(--step-accent, #fafafa) 12%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--step-accent, #fafafa) 25%, transparent)",
-                color: "var(--step-ink, #fafafa)",
+                background: `color-mix(in srgb, ${room.door} 28%, rgba(255, 255, 255, 0.06))`,
+                border: `1px solid color-mix(in srgb, ${room.door} 55%, rgba(255, 255, 255, 0.14))`,
+                color: "var(--step-ink)",
               }}
             >
               {s.tag}
@@ -788,32 +1029,32 @@ function getProjectSteps(room: ProjectDoor): Step[] {
           </div>
 
           <h3
-            className="mt-[4.5cqw] text-[7.8cqw] font-bold leading-[1.12] tracking-[-0.035em]"
-            style={{ color: "var(--step-ink, #fafafa)" }}
+            className="mt-[4cqw] text-[clamp(26px,6.8cqw,44px)] font-bold leading-[1.12] tracking-[-0.035em]"
+            style={{ color: "var(--step-ink)" }}
           >
             {s.title}
           </h3>
 
           {s.body && (
             <p
-              className="mt-[3.5cqw] text-[4.2cqw] leading-[1.6] font-normal"
-              style={{ color: "var(--step-mute, #d4d4d8)" }}
+              className="mt-[3cqw] text-[clamp(15px,3.6cqw,22px)] leading-[1.6] font-normal"
+              style={{ color: "var(--step-mute)" }}
             >
               {s.body}
             </p>
           )}
 
           {s.points && (
-            <ul className="mt-[3.5cqw] space-y-[2.4cqw]">
+            <ul className="mt-[3cqw] space-y-[2.2cqw]">
               {s.points.map((pt) => (
                 <li
                   key={pt}
-                  className="relative pl-[4.5cqw] text-[4cqw] leading-[1.5]"
-                  style={{ color: "var(--step-mute, #d4d4d8)" }}
+                  className="relative pl-[4.2cqw] text-[clamp(14px,3.4cqw,20px)] leading-[1.52]"
+                  style={{ color: "var(--step-mute)" }}
                 >
                   <span
                     className="absolute left-0 font-bold"
-                    style={{ color: "var(--step-accent, #fafafa)" }}
+                    style={{ color: "var(--step-accent)" }}
                   >
                     →
                   </span>
@@ -824,18 +1065,22 @@ function getProjectSteps(room: ProjectDoor): Step[] {
           )}
 
           {s.tags && (
-            <div className="mt-[4.5cqw] flex flex-wrap gap-[2cqw]">
+            <div className="mt-[4cqw] flex flex-wrap gap-[2cqw]">
               {s.tags.map((t, tidx) => (
                 <span
                   key={t}
-                  className="rounded-lg px-[3.2cqw] py-[1.4cqw] text-[3.4cqw] font-semibold"
+                  className="rounded-lg px-[3cqw] py-[1.3cqw] text-[clamp(12px,3cqw,16px)] font-semibold"
                   style={{
                     background:
                       tidx < 2
-                        ? "color-mix(in srgb, var(--step-accent, #fafafa) 22%, transparent)"
-                        : "color-mix(in srgb, var(--step-ink, #fafafa) 8%, transparent)",
-                    border: "1px solid color-mix(in srgb, var(--step-ink, #fafafa) 18%, transparent)",
-                    color: "var(--step-ink, #fafafa)",
+                        ? `color-mix(in srgb, ${room.door} 34%, rgba(255, 255, 255, 0.06))`
+                        : "rgba(255, 255, 255, 0.08)",
+                    border: `1px solid ${
+                      tidx < 2
+                        ? `color-mix(in srgb, ${room.door} 55%, rgba(255, 255, 255, 0.18))`
+                        : "rgba(255, 255, 255, 0.16)"
+                    }`,
+                    color: "var(--step-ink)",
                   }}
                 >
                   {t}
@@ -847,23 +1092,23 @@ function getProjectSteps(room: ProjectDoor): Step[] {
           {s.action}
         </div>
 
-        <div className="mt-[6cqw] pt-[3.5cqw] flex items-center justify-between border-t border-[color-mix(in_srgb,var(--step-ink,#fafafa)_15%,transparent)]">
+        <div className="mt-[5cqw] pt-[3.2cqw] flex items-center justify-between border-t border-[rgba(255,255,255,0.14)]">
           <span
-            className="text-[3.2cqw] font-mono tracking-[0.14em] uppercase font-medium"
-            style={{ color: "var(--step-mute, #a1a1aa)" }}
+            className="text-[clamp(11px,2.8cqw,14px)] font-mono tracking-[0.14em] uppercase font-medium"
+            style={{ color: "var(--step-mute)" }}
           >
             {s.meta}
           </span>
-          <span className="flex gap-[1.5cqw] w-[34cqw]">
+          <span className="flex gap-[1.4cqw] w-[32cqw]">
             {[0, 1, 2, 3, 4].map((j) => (
               <span
                 key={j}
-                className="h-[1.1cqw] flex-1 rounded-full transition-colors duration-300"
+                className="h-[1cqw] flex-1 rounded-full transition-colors duration-300"
                 style={{
                   background:
                     j <= idx
-                      ? "var(--step-accent, #fafafa)"
-                      : "var(--step-track, rgba(255,255,255,0.18))",
+                      ? "var(--step-accent)"
+                      : "var(--step-track)",
                 }}
               />
             ))}
@@ -913,13 +1158,12 @@ function RoomView({
       className={`roomv ${entered ? "is-in" : ""} ${closing ? "is-closing" : ""}`}
       style={
         {
-          "--room-sole-bg": `radial-gradient(ellipse 95% 75% at 50% 8%, color-mix(in srgb, ${room.door} 36%, #08080a) 0%, #0d0c0b 100%)`,
           "--door-tint": room.door,
         } as React.CSSProperties
       }
       role="dialog"
       aria-modal="true"
-      aria-label={`${room.title} active build`}
+      aria-label={room.title}
       data-lenis-prevent
       onClick={onBackdrop}
     >
@@ -928,12 +1172,12 @@ function RoomView({
           <span style={{ display: "inline-flex", transform: "scaleX(-1)" }}>
             <Arrow size={14} />
           </span>
-          Back to the doors
+          <span>Back</span>
         </button>
 
         <div className="room-nav-right">
           <span className="room-door-num mono">
-            Door {String(index + 1).padStart(2, "0")} / {String(rooms.length).padStart(2, "0")}
+            {String(index + 1).padStart(2, "0")}/{String(rooms.length).padStart(2, "0")}
           </span>
 
           {targetUrl ? (
@@ -948,8 +1192,8 @@ function RoomView({
                 boxShadow: `0 8px 24px -4px color-mix(in srgb, ${room.door} 48%, rgba(0, 0, 0, 0.4))`,
               }}
             >
-              <span>Visit Project</span>
-              <Arrow size={15} />
+              <span>Visit</span>
+              <Arrow size={14} />
             </a>
           ) : (
             <span
@@ -960,7 +1204,7 @@ function RoomView({
                 color: "#e4e4e7",
               }}
             >
-              <span>Active Build · Soon</span>
+              <span>Soon</span>
             </span>
           )}
         </div>
@@ -970,20 +1214,19 @@ function RoomView({
         <StepStack
           steps={steps}
           marquee={room.title.toUpperCase()}
-          length={3.8}
-          aspect={1.08}
+          length={3.2}
+          aspect={1.0}
           radius={26}
           tint={room.door}
           tintInk={tintInk}
-          curl={102}
-          bounce={0.45}
+          bounce={0.25}
           marqueeClassName="text-[clamp(4.6rem,13vw,12.5rem)] leading-none font-black tracking-[-0.04em] text-black/30 select-none pointer-events-none"
         />
       </div>
 
       <div className="room-outro">
-        <p className="mono text-[13px] tracking-[0.16em] uppercase text-zinc-900 font-bold">
-          Next Project Door
+        <p className="mono text-[12px] tracking-[0.16em] uppercase text-zinc-900 font-bold">
+          Next
         </p>
         <button type="button" className="room-outro-next" onClick={onNext}>
           <span>{next.title}</span>
@@ -991,7 +1234,7 @@ function RoomView({
         </button>
         <div className="mt-8">
           <button type="button" className="room-outro-back" onClick={onBack}>
-            Return to all doors
+            Back
           </button>
         </div>
       </div>

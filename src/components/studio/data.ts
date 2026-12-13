@@ -64,7 +64,7 @@ export const rooms: ProjectDoor[] = [
   {
     id: "white-base",
     title: "White Base",
-    statusTag: "Active Build · In Progress",
+    statusTag: "Active build",
     summary: "Modular local system that runs focused models on everyday hardware without cloud APIs.",
     plainDescription:
       "White Base breaks complex requests into small, specialized local tasks so your computer can handle them offline without sending data to cloud APIs or needing expensive servers.",
@@ -81,7 +81,7 @@ export const rooms: ProjectDoor[] = [
   {
     id: "aethernode",
     title: "AetherNode",
-    statusTag: "Active Build · In Progress",
+    statusTag: "Active build",
     summary: "Local inference gateway and model registry layer for unified offline execution.",
     plainDescription:
       "AetherNode acts as a central control layer for local models—tracking which runtimes are available, routing prompts to the right local module, and running cleanly offline.",
@@ -98,7 +98,7 @@ export const rooms: ProjectDoor[] = [
   {
     id: "swaroop",
     title: "Swaroop",
-    statusTag: "Active Build · In Progress",
+    statusTag: "Active build",
     summary: "Nepali teen skincare planner adapting routines to local UV, AQI, and NPR pricing.",
     plainDescription:
       "Swaroop helps teenagers in Nepal build practical daily routines matched to Kathmandu's UV index, air quality (AQI), humidity, and commute conditions—with clear local NPR prices.",
@@ -106,7 +106,7 @@ export const rooms: ProjectDoor[] = [
     variant: "yellow-knocker",
     tech: ["JavaScript", "TypeScript", "React", "Supabase", "Tailwind CSS"],
     live: "https://swaroopnp.vercel.app",
-    liveLabel: "Visit swaroopnp.vercel.app",
+    liveLabel: "Visit",
     points: [
       "Adjusts daily routine steps using local UV, AQI, and humidity conditions.",
       "Lists locally available products with transparent NPR pricing.",
@@ -116,7 +116,7 @@ export const rooms: ProjectDoor[] = [
   {
     id: "offline-ride-nepal",
     title: "Offline Ride Nepal",
-    statusTag: "Active Build · In Progress",
+    statusTag: "Active build",
     summary: "Offline-first Nepal transit and ride utility built for low-connectivity routes.",
     plainDescription:
       "Offline Ride Nepal helps commuters look up transit corridors, estimate fair fares, and coordinate rides even when mobile data drops out mid-journey.",
@@ -132,7 +132,7 @@ export const rooms: ProjectDoor[] = [
   {
     id: "kancha",
     title: "KANCHA",
-    statusTag: "Active Build · Social Project",
+    statusTag: "Social build",
     summary: "On-screen voice assistant helping elders navigate smartphones without complex menus.",
     plainDescription:
       "KANCHA is a social accessibility project that turns confusing multi-step phone menus into calm, direct voice commands so elders can make calls, send messages, and use phones independently.",

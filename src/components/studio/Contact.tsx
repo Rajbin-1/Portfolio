@@ -25,22 +25,22 @@ export function Contact() {
     <section className="contact" id="contact" aria-labelledby="contact-title">
       <div className="wrap">
         <div className="reveal">
-          <p className="eyebrow">Contact &amp; Collaboration</p>
+          <p className="eyebrow">Contact</p>
           <h2 id="contact-title" className="display">
             Got a problem?
-            <span className="dim">Let&apos;s build the fix.</span>
+            <span className="dim">Let&apos;s build.</span>
           </h2>
         </div>
 
         <div className="contact-grid">
           <div className="contact-copy reveal">
             <p className="contact-lead">
-              Open to collaborating on local inference systems, offline-first utilities, accessibility tools, and student coding initiatives.
+              Local systems, offline tools, and web builds.
             </p>
 
             <div className="hero-actions">
               <a href={`mailto:${profile.email}`} className="btn btn-dark">
-                Write to me
+                Email
                 <span className="btn-arrow">
                   <Arrow />
                 </span>
@@ -67,7 +67,7 @@ export function Contact() {
           <div className="contact-deck reveal">
             <div className="deck-card deck-email">
               <div className="deck-top">
-                <span className="mono">Direct inbox</span>
+                <span className="mono">Inbox</span>
                 <button type="button" className="copy-chip mono" onClick={copyEmail}>
                   {copiedEmail ? (
                     <>
@@ -75,7 +75,7 @@ export function Contact() {
                     </>
                   ) : (
                     <>
-                      <Copy size={12} /> Copy email
+                      <Copy size={12} /> Copy
                     </>
                   )}
                 </button>
@@ -85,7 +85,7 @@ export function Contact() {
                 <span>{profile.email}</span>
               </a>
               <p className="deck-sub">
-                Secondary: <a href={`mailto:${profile.secondaryEmail}`}>{profile.secondaryEmail}</a>
+                Alt: <a href={`mailto:${profile.secondaryEmail}`}>{profile.secondaryEmail}</a>
               </p>
             </div>
 
@@ -98,7 +98,7 @@ export function Contact() {
               >
                 <span className="mono">LinkedIn</span>
                 <strong>Rajbin Karki</strong>
-                <span className="deck-meta">Connect &amp; updates ↗</span>
+                <span className="deck-meta">Connect ↗</span>
               </a>
               <a
                 href={github.href}
@@ -108,7 +108,7 @@ export function Contact() {
               >
                 <span className="mono">GitHub</span>
                 <strong>@Rajbin-1</strong>
-                <span className="deck-meta">Active build repos ↗</span>
+                <span className="deck-meta">Repos ↗</span>
               </a>
             </div>
           </div>
@@ -117,7 +117,7 @@ export function Contact() {
         <footer className="footer">
           <div className="footer-cols">
             <div>
-              <h4 className="mono">Active builds</h4>
+              <h4 className="mono">Builds</h4>
               <ul className="footer-rooms">
                 {rooms.map((r, i) => (
                   <li key={r.id}>
@@ -136,16 +136,16 @@ export function Contact() {
             </div>
 
             <div>
-              <h4 className="mono">Navigate</h4>
+              <h4 className="mono">Pages</h4>
               <ul>
                 <li>
                   <a href="#top">Home</a>
                 </li>
                 <li>
-                  <a href="#work">Active Builds</a>
+                  <a href="#work">Builds</a>
                 </li>
                 <li>
-                  <a href="#story">My story</a>
+                  <a href="#story">Story</a>
                 </li>
                 <li>
                   <a href="#contact">Contact</a>
@@ -154,7 +154,7 @@ export function Contact() {
             </div>
 
             <div>
-              <h4 className="mono">Elsewhere</h4>
+              <h4 className="mono">Links</h4>
               <ul>
                 {profile.links.map((l) => (
                   <li key={l.href}>
@@ -173,20 +173,20 @@ export function Contact() {
             </div>
 
             <div>
-              <h4 className="mono">Status</h4>
+              <h4 className="mono">Info</h4>
               <ul>
                 <li>{profile.org}</li>
                 <li>{profile.place}</li>
-                <li>Local time {time}</li>
+                <li>{time}</li>
               </ul>
             </div>
           </div>
 
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} {profile.name} · {profile.place}
+              © {new Date().getFullYear()} {profile.name}
             </span>
-            <a href="#top">Back to top ↑</a>
+            <a href="#top">Top ↑</a>
           </div>
 
           <p className="footer-sign" aria-hidden="true">

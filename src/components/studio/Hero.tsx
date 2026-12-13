@@ -54,7 +54,7 @@ export function Hero() {
               }}
               className="btn btn-dark"
             >
-              See active builds
+              Builds
               <span className="btn-arrow">
                 <Arrow />
               </span>
@@ -67,7 +67,7 @@ export function Hero() {
               }}
               className="btn btn-ghost"
             >
-              Get in touch
+              Contact
             </a>
           </div>
         </div>
@@ -87,7 +87,7 @@ export function Hero() {
             }}
             className="scroll-cue"
           >
-            Scroll to explore
+            Scroll
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
               <path d="M5 1v8M1.5 5.5 5 9l3.5-3.5" stroke="currentColor" strokeWidth="1.3" fill="none" />
             </svg>

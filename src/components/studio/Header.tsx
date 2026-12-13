@@ -6,8 +6,8 @@ type NavItem = { label: string; href?: string; door?: number; external?: boolean
 
 const desktopNav: NavItem[] = [
   { label: "Home", href: "#top" },
-  { label: "Active Builds", href: "#work" },
-  { label: "My Story", href: "#story" },
+  { label: "Builds", href: "#work" },
+  { label: "Story", href: "#story" },
   { label: "Contact", href: "#contact" },
   { label: "GitHub", href: profile.links[0].href, external: true },
   { label: "LinkedIn", href: profile.links[1].href, external: true },
@@ -15,9 +15,9 @@ const desktopNav: NavItem[] = [
 
 const drawerNav: NavItem[] = [
   { label: "Home", href: "#top" },
-  { label: "Active Builds", href: "#work" },
+  { label: "Builds", href: "#work" },
   ...rooms.map((r, i) => ({ label: r.title, door: i })),
-  { label: "My Story", href: "#story" },
+  { label: "Story", href: "#story" },
   { label: "Contact", href: "#contact" },
 ];
 

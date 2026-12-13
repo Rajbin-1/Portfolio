@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { story } from "./data";
+import krishnaHandSrc from "../../assets/images/krishna_hand_clean_1797085489536.jpg";
+
+export { krishnaHandSrc };
+export const KRISHNA_FINGER_PATH =
+  "M 480 287 C 472 287, 463 292, 457 299 C 453 306, 451 317, 452 332 C 452 341, 453 349, 454 356 Q 489 370 524 356 C 522 346, 518 336, 514 326 C 508 311, 502 299, 495 292 C 490 288, 485 287, 480 287 Z";
 
 function Odometer({ value }: { value: string }) {
   return (
@@ -22,7 +27,7 @@ function Odometer({ value }: { value: string }) {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-function SudarshanWheel({ className = "" }: { className?: string }) {
+export function SudarshanWheel({ className = "" }: { className?: string }) {
   const teeth = Array.from({ length: 24 }, (_, i) => i);
   const spokes = Array.from({ length: 12 }, (_, i) => i);
 
@@ -79,8 +84,8 @@ function SudarshanWheel({ className = "" }: { className?: string }) {
         );
       })}
 
-      <circle r="17" fill="url(#chakra-rim)" stroke="#6f4a10" strokeWidth="1.2" />
-      <circle r="9" fill="#5e3e0c" stroke="#f7e2a0" strokeWidth="1.2" />
+      <circle r="21" fill="url(#chakra-rim)" stroke="#6f4a10" strokeWidth="1.2" />
+      <circle r="13.5" fill="#2a1c07" fillOpacity="0.28" stroke="#f7e2a0" strokeWidth="1.4" />
     </svg>
   );
 }
@@ -110,8 +115,11 @@ function MiniChakraIcon() {
 export function Story() {
   const [active, setActive] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
+  const dotRef = useRef<HTMLSpanElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
   const chapter = story[active];
 
@@ -127,29 +135,60 @@ export function Story() {
     items.current.forEach((el) => el && io.observe(el));
 
     let raf = 0;
+    let glowTimer = 0;
+
+    const update = (fromScroll: boolean) => {
+      const el = sectionRef.current;
+      const rail = railRef.current;
+      if (!el) return;
+
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) {
+        if (dotRef.current) dotRef.current.classList.remove("is-lit", "is-scrolling");
+        if (progressRef.current) progressRef.current.classList.remove("is-lit");
+        if (fillRef.current && r.top > window.innerHeight) fillRef.current.style.transform = "scaleY(0)";
+        return;
+      }
+
+      const rr = rail ? rail.getBoundingClientRect() : r;
+      const railProg = Math.min(1, Math.max(0, (window.innerHeight / 2 - rr.top) / Math.max(1, rr.height)));
+      const secProg = Math.min(1, Math.max(0, (window.innerHeight / 2 - r.top) / Math.max(1, r.height)));
+      const lit = railProg > 0.005;
+
+      if (wheelRef.current) {
+        wheelRef.current.style.transform = `translate3d(-50%, -50%, 30px) rotateX(58deg) rotateY(-8deg) rotateZ(${(-secProg * 540).toFixed(2)}deg)`;
+      }
+      if (fillRef.current) {
+        fillRef.current.style.transform = `scaleY(${railProg.toFixed(4)})`;
+      }
+      if (dotRef.current) {
+        dotRef.current.classList.toggle("is-lit", lit);
+        if (fromScroll && lit) {
+          dotRef.current.classList.add("is-scrolling");
+          window.clearTimeout(glowTimer);
+          glowTimer = window.setTimeout(() => {
+            dotRef.current?.classList.remove("is-scrolling");
+          }, 600);
+        } else if (!lit) {
+          dotRef.current.classList.remove("is-scrolling");
+        }
+      }
+      if (progressRef.current) {
+        progressRef.current.classList.toggle("is-lit", lit);
+      }
+    };
 
     const onScroll = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const el = sectionRef.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > window.innerHeight) return;
-        const prog = Math.min(1, Math.max(0, (window.innerHeight / 2 - r.top) / r.height));
-        if (wheelRef.current) {
-          wheelRef.current.style.transform = `translate3d(-50%, -50%, 30px) rotateX(40deg) rotateY(-8deg) rotateZ(${(-prog * 540).toFixed(2)}deg)`;
-        }
-        if (fillRef.current) {
-          fillRef.current.style.transform = `scaleY(${prog.toFixed(4)})`;
-        }
-      });
+      raf = requestAnimationFrame(() => update(true));
     };
 
-    onScroll();
+    update(false);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       io.disconnect();
       cancelAnimationFrame(raf);
+      window.clearTimeout(glowTimer);
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
@@ -166,7 +205,7 @@ export function Story() {
         <div className="chakra-bg">
           <div className="chakra-bg-crop">
             <img
-              src="/assets/aistudio/image_da5065e0.png"
+              src={krishnaHandSrc}
               alt=""
               className="chakra-hand"
               loading="lazy"
@@ -175,23 +214,47 @@ export function Story() {
           <div ref={wheelRef} className="chakra-wheel">
             <SudarshanWheel className="chakra-svg" />
           </div>
+          <svg
+            className="chakra-finger-pop"
+            viewBox="0 0 848 1264"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <defs>
+              <clipPath id="krishna-finger-tip-clip">
+                <path d={KRISHNA_FINGER_PATH} />
+              </clipPath>
+            </defs>
+            <g clipPath="url(#krishna-finger-tip-clip)">
+              <rect x="446" y="282" width="84" height="94" className="chakra-finger-back" />
+              <image
+                href={krishnaHandSrc}
+                width="848"
+                height="1264"
+                className="chakra-finger-img"
+              />
+            </g>
+          </svg>
         </div>
       </div>
 
       <div className="wrap story-grid">
         <div className="story-left">
-          <p className="eyebrow">My story</p>
+          <p className="eyebrow">Story</p>
           <h2 id="story-title" className="display">
-            Let&apos;s rewind
+            Rewind
             <br />
             the tape.
           </h2>
           <Odometer value={chapter.year} />
           <p className="mono story-range">{chapter.range}</p>
-          <div className="story-progress" style={{ "--spin": `${-active * 60}deg` } as React.CSSProperties}>
+          <div
+            ref={progressRef}
+            className="story-progress"
+            style={{ "--spin": `${-active * 60}deg` } as React.CSSProperties}
+          >
             <MiniChakraIcon />
             <span>
-              <b>{String(active + 1).padStart(2, "0")}</b> / {String(story.length).padStart(2, "0")}
+              <b>{String(active + 1).padStart(2, "0")}</b>/{String(story.length).padStart(2, "0")}
             </span>
             <span className="story-track" style={{ "--prog": (active + 1) / story.length } as React.CSSProperties}>
               <i />
@@ -200,9 +263,9 @@ export function Story() {
         </div>
 
         <div className="story-right">
-          <div className="story-rail" aria-hidden="true">
+          <div ref={railRef} className="story-rail" aria-hidden="true">
             <span ref={fillRef} className="story-fill" />
-            <span className="story-dot" />
+            <span ref={dotRef} className="story-dot" />
           </div>
           <ol>
             {story.map((c, i) => (

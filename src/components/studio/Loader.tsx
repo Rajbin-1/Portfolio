@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
+import { KRISHNA_FINGER_PATH, SudarshanWheel, krishnaHandSrc } from "./Story";
 
-const pills = [
-  { label: "Rajbin Karki", c: "#1F1C1C", t: "#E8E4E0" },
-  { label: "Local Systems", c: "#24324F", t: "#E8E4E0" },
-  { label: "Offline & Transit", c: "#3D2C3A", t: "#E8E4E0" },
-  { label: "Web & Product", c: "#5F7461", t: "#F3EEEC" },
-  { label: "Voice & Social", c: "#8B4A33", t: "#F3EEEC" },
-  { label: "Kathmandu · Nepal", c: "#C4B0B0", t: "#1A1818" },
-];
-
-const FILL = 2100;
+const FILL = 2250;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function Loader() {
   const [gone, setGone] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const auraRef = useRef<HTMLDivElement>(null);
+  const handStageRef = useRef<HTMLDivElement>(null);
   const lenis = useLenis();
   const lenisRef = useRef(lenis);
 
@@ -30,10 +25,10 @@ export function Loader() {
     const num = numRef.current;
     if (!root || !num) return;
 
-    const pillEls = [...root.querySelectorAll<HTMLElement>(".ld-pill")];
     const timers: number[] = [];
     let raf = 0;
     let done = false;
+    let spinningOut = false;
 
     const ready = () => {
       if (document.documentElement.dataset.ready) return;
@@ -61,33 +56,73 @@ export function Loader() {
     else window.addEventListener("load", onLoad, { once: true });
     timers.push(window.setTimeout(onLoad, 5000));
 
-    const paint = (p: number) => {
-      root.style.setProperty("--p", p.toFixed(3));
-      pillEls.forEach((el, k) => el.classList.toggle("on", p >= k / 6 + 0.02 || p >= 1));
+    let angle = 0;
+    let lastNow: number | null = null;
+
+    const paint = (p: number, dt: number) => {
+      root.style.setProperty("--p", p.toFixed(4));
+
+      // Accelerate spin smoothly from idle to blazing speed as p climbs
+      const spinPower = Math.pow(Math.max(0.08, p), 2.15);
+      const speedDegPerSec = spinningOut ? 1480 : 45 + spinPower * 1080;
+      angle -= speedDegPerSec * dt;
+
+      const tiltX = 58 - Math.min(1, p) * 14;
+      const scaleW = 0.88 + Math.min(1, p) * 0.14;
+
+      if (wheelRef.current) {
+        wheelRef.current.style.transform = `translate3d(-50%, -50%, 30px) rotateX(${tiltX.toFixed(2)}deg) rotateY(-8deg) rotateZ(${angle.toFixed(2)}deg) scale(${scaleW.toFixed(3)})`;
+      }
+
+      if (auraRef.current) {
+        const glow = Math.pow(Math.min(1, p), 1.65);
+        auraRef.current.style.opacity = (0.12 + glow * 0.88).toFixed(3);
+        auraRef.current.style.transform = `translate(-50%, -50%) scale(${(0.55 + glow * 1.15).toFixed(3)})`;
+      }
+
+      if (handStageRef.current && !spinningOut) {
+        const lift = Math.min(1, p * 2.6);
+        const yOff = (1 - lift) * 24;
+        handStageRef.current.style.transform = `translate3d(-50%, ${yOff.toFixed(1)}px, 0)`;
+      }
     };
 
     const finish = () => {
+      spinningOut = true;
       root.classList.add("out");
-      timers.push(window.setTimeout(ready, 340));
-      timers.push(window.setTimeout(bailOut, 1550));
+      timers.push(window.setTimeout(ready, 420));
+      timers.push(window.setTimeout(bailOut, 1280));
     };
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       num.textContent = "100";
-      paint(1);
-      timers.push(window.setTimeout(finish, 500));
+      paint(1, 0);
+      timers.push(window.setTimeout(finish, 360));
     } else {
       let t0: number | null = null;
       let shown = 0;
+      let finishScheduled = false;
+
       const tick = (now: number) => {
         if (t0 === null) t0 = now;
-        const want = Math.min(ease(Math.min(1, (now - t0) / FILL)), loaded);
-        shown += (want - shown) * 0.15;
-        if (want - shown < 0.002) shown = want;
-        paint(shown);
-        num.textContent = String(Math.round(shown * 100)).padStart(3, "0");
-        if (shown < 1) raf = requestAnimationFrame(tick);
-        else timers.push(window.setTimeout(finish, 700));
+        const dt = lastNow === null ? 0.016 : Math.min(0.04, (now - lastNow) / 1000);
+        lastNow = now;
+
+        if (!spinningOut) {
+          const want = Math.min(ease(Math.min(1, (now - t0) / FILL)), loaded);
+          shown += (want - shown) * 0.16;
+          if (want - shown < 0.002) shown = want;
+          num.textContent = String(Math.round(shown * 100)).padStart(3, "0");
+          paint(shown, dt);
+          if (shown >= 1 && !finishScheduled) {
+            finishScheduled = true;
+            timers.push(window.setTimeout(finish, 240));
+          }
+        } else {
+          paint(1, dt);
+        }
+
+        if (!done) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
     }
@@ -104,27 +139,58 @@ export function Loader() {
   return (
     <div ref={rootRef} className="loader" aria-hidden="true">
       <div className="ld-bg" />
-      <div className="ld-stack">
-        {pills.map((p, k) => (
-          <div
-            key={p.label}
-            className="ld-pill"
-            style={{ "--k": k, "--c": p.c, "--t": p.t, "--dir": k % 2 ? -1 : 1 } as React.CSSProperties}
-          >
-            <span>{p.label}</span>
-          </div>
-        ))}
+      <div className="ld-screen-glow" />
+
+      <div ref={handStageRef} className="ld-hand-stage">
+        <div ref={auraRef} className="ld-chakra-aura" />
+
+        <div className="ld-hand-crop">
+          <img
+            src={krishnaHandSrc}
+            alt=""
+            className="ld-hand-img"
+            draggable={false}
+          />
+        </div>
+
+        <div ref={wheelRef} className="ld-chakra-wheel">
+          <SudarshanWheel className="chakra-svg" />
+        </div>
+
+        <svg
+          className="ld-finger-pop"
+          viewBox="0 0 848 1264"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <defs>
+            <clipPath id="ld-krishna-finger-tip-clip">
+              <path d={KRISHNA_FINGER_PATH} />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#ld-krishna-finger-tip-clip)">
+            <rect x="446" y="282" width="84" height="94" className="ld-finger-back" />
+            <image
+              href={krishnaHandSrc}
+              width="848"
+              height="1264"
+              className="ld-finger-img"
+            />
+          </g>
+        </svg>
       </div>
+
+      <div className="ld-flash" />
+
       <div className="ld-hud">
         <div className="ld-top">
           <span>
-            <b>Rajbin Karki</b> · Portfolio
+            <b>Rajbin Karki</b>
           </span>
-          <span>Python · JavaScript · Local Systems</span>
+          <span>Kathmandu</span>
         </div>
         <div className="ld-bot">
           <p className="ld-num">
-            <small>Opening up the work</small>
+            <small>Loading</small>
             <span ref={numRef}>000</span>
           </p>
           <div className="ld-bar">

@@ -14,7 +14,8 @@ export function Portrait() {
     if (!stage || !canvas || !base) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || window.matchMedia("(hover: none)").matches) {
+    const noHover = window.matchMedia("(hover: none)").matches;
+    if (reduced || noHover) {
       canvas.style.display = "none";
       return;
     }
@@ -22,181 +23,245 @@ export function Portrait() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const brushRadius = 150;
-    const decay = 0.015;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const mk = () => {
-      const c = document.createElement("canvas");
-      const cx = c.getContext("2d");
-      return [c, cx] as const;
-    };
-
-    const [bwC, bwX] = mk();
-    const [colC, colX] = mk();
-    const [mask, mX] = mk();
-    const [tmp, tX] = mk();
-    if (!bwX || !colX || !mX || !tX) return;
+    const sampleCanvas = document.createElement("canvas");
+    const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+    if (!sampleCtx) return;
 
     const img = new Image();
+    if (profile.portraitSrc.startsWith("http")) img.crossOrigin = "anonymous";
 
+    let cssW = 1;
+    let cssH = 1;
     let W = 1;
     let H = 1;
-    let radius = brushRadius * dpr;
-    const points: { x: number; y: number }[] = [];
-    let last: { x: number; y: number } | null = null;
-    let hovering = false;
-    let idle = 999;
-    let running = false;
-    let showing = false;
-    let disposed = false;
+    let stepPx = 5;
+    let count = 0;
 
-    function fitDraw(x: CanvasRenderingContext2D, filter: string) {
-      x.clearRect(0, 0, W, H);
-      if (!img.naturalWidth) return;
-      const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-      const dw = img.naturalWidth * s;
-      const dh = img.naturalHeight * s;
-      x.filter = filter;
-      x.drawImage(img, (W - dw) / 2, (H - dh) * 0.5, dw, dh);
-      x.filter = "none";
+    let ox = new Float32Array(0);
+    let oy = new Float32Array(0);
+    let px = new Float32Array(0);
+    let py = new Float32Array(0);
+    let vx = new Float32Array(0);
+    let vy = new Float32Array(0);
+    let gray = new Uint8Array(0);
+    let seed = new Float32Array(0);
+
+    let hovering = false;
+    let mx = -9999;
+    let my = -9999;
+    let mvx = 0;
+    let mvy = 0;
+    let running = false;
+    let showingCanvas = false;
+    let disposed = false;
+    let clock = 0;
+    let raf = 0;
+
+    function showCanvas() {
+      if (showingCanvas || !base) return;
+      showingCanvas = true;
+      base.style.visibility = "hidden";
     }
 
-    const drawLayers = () => {
-      fitDraw(bwX, "grayscale(1) contrast(1.06)");
-      fitDraw(colX, "none");
-      if (hovering && last) {
-        stamp(last.x, last.y);
-        render();
-        show();
+    function hideCanvas() {
+      if (!base || !ctx) return;
+      showingCanvas = false;
+      base.style.visibility = "";
+      ctx.clearRect(0, 0, W, H);
+    }
+
+    function buildParticles() {
+      if (!img.naturalWidth || !sampleCtx || cssW < 8 || cssH < 8) return;
+
+      const targetGrid = Math.max(4, Math.round(cssW / 84));
+      stepPx = Math.max(4, targetGrid * dpr);
+
+      const cols = Math.ceil(W / stepPx);
+      const rows = Math.ceil(H / stepPx);
+
+      sampleCanvas.width = cols;
+      sampleCanvas.height = rows;
+      sampleCtx.clearRect(0, 0, cols, rows);
+
+      const s = Math.max(cols / img.naturalWidth, rows / img.naturalHeight);
+      const dw = img.naturalWidth * s;
+      const dh = img.naturalHeight * s;
+      sampleCtx.filter = "grayscale(1) contrast(1.08)";
+      sampleCtx.drawImage(img, (cols - dw) / 2, (rows - dh) * 0.5, dw, dh);
+      sampleCtx.filter = "none";
+
+      const data = sampleCtx.getImageData(0, 0, cols, rows).data;
+      const total = cols * rows;
+
+      ox = new Float32Array(total);
+      oy = new Float32Array(total);
+      px = new Float32Array(total);
+      py = new Float32Array(total);
+      vx = new Float32Array(total);
+      vy = new Float32Array(total);
+      gray = new Uint8Array(total);
+      seed = new Float32Array(total);
+
+      let n = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = (r * cols + c) * 4;
+          const a = data[idx + 3];
+          if (a < 20) continue;
+          const lum = data[idx];
+          const x0 = c * stepPx;
+          const y0 = r * stepPx;
+          ox[n] = x0;
+          oy[n] = y0;
+          px[n] = x0;
+          py[n] = y0;
+          vx[n] = 0;
+          vy[n] = 0;
+          gray[n] = lum;
+          seed[n] = ((c * 73856093) ^ (r * 19349663)) % 628 / 100;
+          n++;
+        }
       }
-    };
+      count = n;
+    }
 
     function measure() {
       if (!stage || !canvas) return;
       const r = stage.getBoundingClientRect();
-      W = Math.max(1, Math.round(r.width * dpr));
-      H = Math.max(1, Math.round(r.height * dpr));
-      for (const c of [canvas, bwC, colC, mask, tmp]) {
-        c.width = W;
-        c.height = H;
-      }
-      radius = brushRadius * dpr;
-      drawLayers();
-      if (!hovering) hide();
+      cssW = Math.max(1, r.width);
+      cssH = Math.max(1, r.height);
+      W = Math.max(1, Math.round(cssW * dpr));
+      H = Math.max(1, Math.round(cssH * dpr));
+      canvas.width = W;
+      canvas.height = H;
+      buildParticles();
+      if (!hovering && !running) hideCanvas();
     }
 
-    img.onload = drawLayers;
+    img.onload = buildParticles;
     img.src = profile.portraitSrc;
-    if (img.complete && img.naturalWidth) drawLayers();
-
-    function stamp(x: number, y: number) {
-      if (!mX) return;
-      const g = mX.createRadialGradient(x, y, 0, x, y, radius);
-      g.addColorStop(0, "rgba(255,255,255,1)");
-      g.addColorStop(0.6, "rgba(255,255,255,.88)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      mX.globalCompositeOperation = "source-over";
-      mX.fillStyle = g;
-      mX.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-    }
-
-    function render() {
-      if (!ctx || !tX) return;
-      ctx.globalCompositeOperation = "source-over";
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(bwC, 0, 0);
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.drawImage(mask, 0, 0);
-      tX.globalCompositeOperation = "source-over";
-      tX.clearRect(0, 0, W, H);
-      tX.drawImage(colC, 0, 0);
-      tX.globalCompositeOperation = "destination-in";
-      tX.drawImage(mask, 0, 0);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.drawImage(tmp, 0, 0);
-      ctx.globalCompositeOperation = "source-over";
-    }
-
-    function show() {
-      if (showing || !base) return;
-      showing = true;
-      render();
-      base.style.visibility = "hidden";
-    }
-
-    function hide() {
-      if (!base || !ctx || !mX) return;
-      showing = false;
-      base.style.visibility = "";
-      ctx.clearRect(0, 0, W, H);
-      mX.clearRect(0, 0, W, H);
-    }
+    if (img.complete && img.naturalWidth) buildParticles();
 
     function frame() {
-      if (disposed || !mX) return;
-      const drawing = points.length > 0;
-      if (drawing || hovering) {
-        idle = 0;
-      } else {
-        idle++;
+      if (disposed || !ctx) return;
+      clock += 0.04;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const radius = Math.min(132 * dpr, W * 0.34);
+      const radiusSq = radius * radius;
+      const springK = 0.075;
+      const damp = 0.85;
+      let maxMotion = 0;
+
+      for (let i = 0; i < count; i++) {
+        const x0 = ox[i];
+        const y0 = oy[i];
+        let x = px[i];
+        let y = py[i];
+        let vx0 = vx[i];
+        let vy0 = vy[i];
+
+        if (hovering) {
+          const dx = x - mx;
+          const dy = y - my;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < radiusSq) {
+            const dist = Math.sqrt(dSq) || 1;
+            const norm = 1 - dist / radius;
+            const force = norm * norm;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const sd = seed[i];
+            const swirl = Math.sin(clock + sd) * 0.55;
+            const push = (5.2 * dpr + Math.abs(mvx) * 0.14 + Math.abs(mvy) * 0.14) * force;
+
+            vx0 += (nx - ny * swirl) * push + mvx * force * 0.18;
+            vy0 += (ny + nx * swirl) * push + mvy * force * 0.18;
+          }
+        }
+
+        vx0 = (vx0 + (x0 - x) * springK) * damp;
+        vy0 = (vy0 + (y0 - y) * springK) * damp;
+        x += vx0;
+        y += vy0;
+
+        px[i] = x;
+        py[i] = y;
+        vx[i] = vx0;
+        vy[i] = vy0;
+
+        const disp = Math.abs(x - x0) + Math.abs(y - y0);
+        const speed = Math.abs(vx0) + Math.abs(vy0);
+        if (disp + speed > maxMotion) maxMotion = disp + speed;
+
+        const g = gray[i];
+        if (disp < 0.8 * dpr) {
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          const s = stepPx + 0.6;
+          ctx.fillRect(x, y, s, s);
+        } else {
+          const t = Math.min(1, disp / (110 * dpr));
+          const sz = Math.max(1.5 * dpr, stepPx * (1 - t * 0.45));
+          const alpha = Math.max(0.28, 1 - t * 0.52);
+          ctx.fillStyle = `rgba(${g},${g},${g},${alpha.toFixed(2)})`;
+          ctx.fillRect(x, y, sz, sz);
+        }
       }
-      if (!hovering && idle >= 120) {
-        hide();
+
+      mvx *= 0.72;
+      mvy *= 0.72;
+
+      if (!hovering && maxMotion < 0.45 * dpr) {
         running = false;
+        hideCanvas();
         return;
       }
-      if (!hovering) {
-        const fade = drawing ? decay : Math.min(decay + idle * 0.004, 0.45);
-        mX.globalCompositeOperation = "destination-out";
-        mX.fillStyle = `rgba(0,0,0,${fade})`;
-        mX.fillRect(0, 0, W, H);
-      } else if (last) {
-        stamp(last.x, last.y);
-      }
-      if (drawing) {
-        for (const p of points) stamp(p.x, p.y);
-        points.length = 0;
-      }
-      render();
-      show();
-      requestAnimationFrame(frame);
+
+      raf = requestAnimationFrame(frame);
     }
 
-    const onMove = (e: PointerEvent) => {
-      if (!img.naturalWidth || !stage) return;
-      const r = stage.getBoundingClientRect();
-      const x = (e.clientX - r.left) * dpr;
-      const y = (e.clientY - r.top) * dpr;
-      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      hovering = inside;
+    const wake = () => {
+      if (running || count === 0) return;
+      running = true;
+      showCanvas();
+      raf = requestAnimationFrame(frame);
+    };
 
-      if (x < -radius || y < -radius || x > W + radius || y > H + radius) {
-        last = null;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !stage || count === 0) return;
+      const r = stage.getBoundingClientRect();
+      const inside =
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom;
+
+      if (!inside) {
+        hovering = false;
         return;
       }
-      if (last) {
-        const dx = x - last.x;
-        const dy = y - last.y;
-        const dist = Math.hypot(dx, dy);
-        const step = Math.max(radius * 0.3, 1);
-        const n = Math.min(Math.ceil(dist / step), 60);
-        for (let i = 1; i <= n; i++) {
-          points.push({ x: last.x + (dx * i) / n, y: last.y + (dy * i) / n });
-        }
+
+      const nx = (e.clientX - r.left) * dpr;
+      const ny = (e.clientY - r.top) * dpr;
+      if (hovering) {
+        mvx = Math.max(-24 * dpr, Math.min(24 * dpr, nx - mx));
+        mvy = Math.max(-24 * dpr, Math.min(24 * dpr, ny - my));
       } else {
-        points.push({ x, y });
+        mvx = 0;
+        mvy = 0;
       }
-      last = { x, y };
-      if (!running) {
-        running = true;
-        idle = 0;
-        requestAnimationFrame(frame);
-      }
+      mx = nx;
+      my = ny;
+      hovering = true;
+      wake();
     };
 
     const onLeave = () => {
       hovering = false;
+      mvx = 0;
+      mvy = 0;
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -207,6 +272,7 @@ export function Portrait() {
 
     return () => {
       disposed = true;
+      cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerleave", onLeave);
       ro.disconnect();
@@ -231,6 +297,7 @@ export function Portrait() {
         src={profile.portraitSrc}
         alt="Rajbin Karki portrait"
         referrerPolicy="no-referrer"
+        draggable={false}
         onError={() => setMissing(true)}
       />
       <canvas ref={canvasRef} aria-hidden="true" />
