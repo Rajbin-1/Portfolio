@@ -99,6 +99,7 @@ html {
   font-family: var(--font-display);
   background: var(--paper);
   color: var(--ink);
+  overflow-x: clip;
 }
 
 body {
@@ -106,6 +107,10 @@ body {
   color: var(--ink);
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+main {
   overflow-x: clip;
 }
 
@@ -676,14 +681,15 @@ html[data-ready] .header {
 .nav-drop {
   position: absolute;
   top: 0;
-  left: 0;
+  right: 0;
+  left: auto;
   width: min(300px, calc(100vw - 2 * var(--gutter)));
   padding: 62px 10px 12px;
   border-radius: 18px;
   border: 1px solid var(--line);
   background: var(--paper-2);
   box-shadow: 0 30px 60px -24px rgba(40, 25, 10, 0.35);
-  clip-path: inset(0 calc(100% - var(--pill-w, 120px)) calc(100% - 46px) 0 round 14px);
+  clip-path: inset(0 0 calc(100% - 46px) calc(100% - var(--pill-w, 120px)) round 14px);
   opacity: 0;
   transition: clip-path 0.6s var(--ease-soft), opacity 0.2s 0.3s;
 }
@@ -1960,18 +1966,24 @@ html.walking .to-top {
     overflow: clip;
     padding-top: 0;
     padding-bottom: 0;
-    height: 300svh;
+    height: 220svh;
+    height: 220dvh;
+  }
+  .rooms.pre .unit {
+    opacity: 1;
+    transform: none;
   }
   .rooms-wall {
     position: sticky;
     top: 0;
     height: 100svh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding-top: 68px;
-    padding-bottom: 20px;
+    padding-top: clamp(64px, 9dvh, 84px);
+    padding-bottom: 18px;
     overflow: clip;
     touch-action: pan-y;
   }
@@ -1983,17 +1995,17 @@ html.walking .to-top {
     gap: 20px;
     width: max-content;
     max-width: none;
-    padding: 14px 0 8px;
+    padding: 10px 0 6px;
     touch-action: pan-y;
     will-change: transform;
   }
   .unit {
-    flex: 0 0 clamp(160px, min(52vw, 23svh), 235px);
+    flex: 0 0 clamp(150px, min(48vw, 22dvh), 225px);
     max-width: none;
   }
   .paint {
-    font-size: clamp(1.85rem, 7.8vw, 2.4rem);
-    margin-bottom: 1rem;
+    font-size: clamp(1.8rem, 7.6vw, 2.35rem);
+    margin-bottom: 0.75rem;
   }
   .doors-manual {
     display: inline-flex;

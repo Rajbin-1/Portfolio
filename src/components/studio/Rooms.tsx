@@ -56,7 +56,6 @@ export function Rooms() {
   const [open, setOpen] = useState<number | null>(null);
   const [entered, setEntered] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [showManual, setShowManual] = useState(false);
   const [mobileDoor, setMobileDoor] = useState(0);
   const lenis = useLenis();
   const lenisRef = useRef(lenis);
@@ -107,7 +106,7 @@ export function Rooms() {
 
     let io: IntersectionObserver | null = null;
     sec.classList.remove("pre");
-    if (!reduced && sec.getBoundingClientRect().top > window.innerHeight * 0.82) {
+    if (!reduced && window.innerWidth > 780 && sec.getBoundingClientRect().top > window.innerHeight * 0.88) {
       sec.classList.add("pre");
       io = new IntersectionObserver(
         (es) => {
@@ -116,7 +115,7 @@ export function Rooms() {
           requestAnimationFrame(() => sec.classList.remove("pre"));
           io?.disconnect();
         },
-        { threshold: 0.15 },
+        { threshold: 0.02 },
       );
       io.observe(wall);
     }
@@ -202,12 +201,29 @@ export function Rooms() {
       return w ? units.findIndex((u) => u.contains(w)) : -1;
     };
 
+    const syncDesktopPointer = (hit: number, e?: PointerEvent) => {
+      if (busy) {
+        showBadge(false);
+        setHover(-1);
+        return;
+      }
+      setHover(hit);
+      if (hit >= 0) {
+        if (e) place(e);
+        showBadge(true);
+        doors.forEach((d, idx) => d.s.set(idx === hit ? 0.32 : 0));
+      } else {
+        showBadge(false);
+        doors.forEach((d) => d.s.set(0));
+      }
+    };
+
     const onMove = (e: PointerEvent) => {
-      if (over) place(e);
-      if (!canHover) return;
+      if (e.pointerType !== "mouse" && over) showBadge(false);
+      if (!canHover || e.pointerType !== "mouse") return;
       px = e.clientX;
       py = e.clientY;
-      setHover(under(e.target as Element));
+      syncDesktopPointer(under(e.target as Element), e);
     };
 
     let mobileMetrics = {
@@ -257,20 +273,17 @@ export function Rooms() {
       if (window.innerWidth > 780) {
         if (doorsEl.style.transform) doorsEl.style.transform = "";
         manualShift = null;
-        setShowManual(false);
         return;
       }
       if (busy) return;
       const sr = sec.getBoundingClientRect();
       const { visibleW, maxShift, travel, unitCenters } = mobileMetrics;
       const p = Math.min(1, Math.max(0, -sr.top / travel));
-      if (p >= 0.85) setShowManual(true);
-      else if (p < 0.08) {
-        setShowManual(false);
+      if (p < 0.04) {
         manualShift = null;
       }
       if (manualShift !== null) {
-        if (Math.abs(window.scrollY - manualLockScrollY) > 28) {
+        if (Math.abs(window.scrollY - manualLockScrollY) > 16) {
           manualShift = null;
         } else {
           return;
@@ -384,14 +397,23 @@ export function Rooms() {
     wall.addEventListener("touchcancel", onTouchEnd, { passive: true });
 
     const onScroll = () => {
-      if (canHover && px >= 0) setHover(under(document.elementFromPoint(px, py)));
+      if (canHover && px >= 0 && !busy) {
+        syncDesktopPointer(under(document.elementFromPoint(px, py)));
+      }
       cancelAnimationFrame(mobileRaf);
       mobileRaf = requestAnimationFrame(syncMobileScroll);
     };
 
-    const onLeaveDoc = () => {
+    const clearDesktopHover = () => {
       px = -1;
+      py = -1;
+      showBadge(false);
       setHover(-1);
+      if (!busy) doors.forEach((d) => d.s.set(0));
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) clearDesktopHover();
     };
 
     const roMobile = new ResizeObserver(() => {
@@ -406,23 +428,27 @@ export function Rooms() {
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
-    root.addEventListener("pointerleave", onLeaveDoc);
+    window.addEventListener("blur", clearDesktopHover);
+    document.addEventListener("visibilitychange", onVisibility);
+    root.addEventListener("pointerleave", clearDesktopHover);
 
     const cleanups: (() => void)[] = [];
     doors.forEach((d, i) => {
       if (!d.way) return;
       const enterH = (e: PointerEvent) => {
-        if (e.pointerType !== "mouse") return;
-        place(e);
-        showBadge(true);
-        if (!busy) d.s.set(0.32);
+        if (e.pointerType !== "mouse" || busy) return;
+        px = e.clientX;
+        py = e.clientY;
+        syncDesktopPointer(i, e);
       };
-      const leaveH = () => {
-        showBadge(false);
-        if (!busy) d.s.set(0);
+      const leaveH = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        const related = e.relatedTarget as Element | null;
+        const nextHit = related ? under(related) : -1;
+        syncDesktopPointer(nextHit);
       };
       const focusH = () => {
-        if (!busy && canHover) setHover(i);
+        if (!busy && canHover && d.way?.matches(":focus-visible")) setHover(i);
       };
       const blurH = () => {
         if (px < 0 || under(document.elementFromPoint(px, py)) !== i) setHover(-1);
@@ -673,7 +699,9 @@ export function Rooms() {
       wall.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
-      root.removeEventListener("pointerleave", onLeaveDoc);
+      window.removeEventListener("blur", clearDesktopHover);
+      document.removeEventListener("visibilitychange", onVisibility);
+      root.removeEventListener("pointerleave", clearDesktopHover);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("studio:door", onDoor);
@@ -804,41 +832,39 @@ export function Rooms() {
               </li>
             ))}
           </ul>
-          {showManual && (
-            <div className="doors-manual" role="group" aria-label="Door navigation">
-              <button
-                type="button"
-                className="doors-manual-btn"
-                aria-label="Previous door"
-                disabled={mobileDoor <= 0}
-                onClick={() => api.current.goMobileDoor(mobileDoor - 1)}
-              >
-                ‹
-              </button>
-              <div className="doors-manual-dots">
-                {rooms.map((rm, idx) => (
-                  <button
-                    key={rm.id}
-                    type="button"
-                    className={`doors-manual-dot ${mobileDoor === idx ? "is-active" : ""}`}
-                    style={{ "--dot-color": rm.door } as React.CSSProperties}
-                    aria-label={rm.title}
-                    aria-pressed={mobileDoor === idx}
-                    onClick={() => api.current.goMobileDoor(idx)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                className="doors-manual-btn"
-                aria-label="Next door"
-                disabled={mobileDoor >= rooms.length - 1}
-                onClick={() => api.current.goMobileDoor(mobileDoor + 1)}
-              >
-                ›
-              </button>
+          <div className="doors-manual" role="group" aria-label="Door navigation">
+            <button
+              type="button"
+              className="doors-manual-btn"
+              aria-label="Previous door"
+              disabled={mobileDoor <= 0}
+              onClick={() => api.current.goMobileDoor(mobileDoor - 1)}
+            >
+              ‹
+            </button>
+            <div className="doors-manual-dots">
+              {rooms.map((rm, idx) => (
+                <button
+                  key={rm.id}
+                  type="button"
+                  className={`doors-manual-dot ${mobileDoor === idx ? "is-active" : ""}`}
+                  style={{ "--dot-color": rm.door } as React.CSSProperties}
+                  aria-label={rm.title}
+                  aria-pressed={mobileDoor === idx}
+                  onClick={() => api.current.goMobileDoor(idx)}
+                />
+              ))}
             </div>
-          )}
+            <button
+              type="button"
+              className="doors-manual-btn"
+              aria-label="Next door"
+              disabled={mobileDoor >= rooms.length - 1}
+              onClick={() => api.current.goMobileDoor(mobileDoor + 1)}
+            >
+              ›
+            </button>
+          </div>
         </div>
       </section>
 

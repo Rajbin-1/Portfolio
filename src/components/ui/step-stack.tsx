@@ -78,13 +78,18 @@ export function StepStack({
     let unitW = 1;
     let lastActiveTint = "";
 
+    const FIRST = -0.12;
+    const LAST = 0.84;
+    const GAP = n > 1 ? (LAST - FIRST) / n : LAST - FIRST;
+    const RISE = Math.min(0.11, GAP * 0.72);
+
     const layout = () => {
       W = pane.clientWidth;
       H = pane.clientHeight;
       const { aspect } = settings.current;
       const w =
         W < 640
-          ? Math.min(W * 0.88, 360)
+          ? Math.min(W * 0.86, 360, ((H - 96) * 0.78) / aspect)
           : Math.min(Math.max(W * 0.44, 480), 640, ((H - 96) * 0.84) / aspect);
       size = { w, h: w * aspect };
       els.forEach(({ el }) => {
@@ -107,11 +112,6 @@ export function StepStack({
       P = P < 0 ? target : P + (target - P) * (1 - Math.exp(-dt * 14));
       const speed = (P - lastP) / Math.max(dt, 1e-3);
       lastP = P;
-
-      const FIRST = -0.1;
-      const LAST = 0.84;
-      const GAP = n > 1 ? (LAST - FIRST) / n : LAST - FIRST;
-      const RISE = Math.min(0.11, GAP * 0.72);
 
       const k = 150;
       const c = 2 * Math.sqrt(k) * (1 - bounce * 0.35);
@@ -192,6 +192,104 @@ export function StepStack({
     scrollParent?.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
 
+    // Mobile single-card-per-swipe controller inside .roomv so strong swipes don't fling past all cards
+    let swipeIndex = 0;
+    let scrollTweenRaf = 0;
+    let touchActive = false;
+    let touchAxis: "none" | "x" | "y" = "none";
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchSwiped = false;
+
+    const getStepScrollTop = (idx: number) => {
+      if (!scrollParent) return 0;
+      const maxParent = Math.max(0, scrollParent.scrollHeight - scrollParent.clientHeight);
+      if (idx >= n) return maxParent;
+      const maxSec = Math.max(1, sec.offsetHeight - H);
+      const pTarget = idx === 0 ? 0 : clamp(FIRST + idx * GAP + RISE + 0.015, 0, 0.96);
+      return Math.min(maxParent, Math.max(0, sec.offsetTop + pTarget * maxSec));
+    };
+
+    const syncSwipeIndexFromScroll = () => {
+      if (!scrollParent) return 0;
+      const maxParent = Math.max(0, scrollParent.scrollHeight - scrollParent.clientHeight);
+      if (scrollParent.scrollTop >= maxParent - 48) return n;
+      const maxSec = Math.max(1, sec.offsetHeight - H);
+      const pNow = clamp((scrollParent.scrollTop - sec.offsetTop) / maxSec);
+      let best = 0;
+      for (let i = 0; i < n; i++) {
+        if (pNow >= FIRST + i * GAP + RISE * 0.5) best = i;
+      }
+      return best;
+    };
+
+    const animateScrollTo = (targetTop: number) => {
+      if (!scrollParent) return;
+      cancelAnimationFrame(scrollTweenRaf);
+      const startTop = scrollParent.scrollTop;
+      const delta = targetTop - startTop;
+      if (Math.abs(delta) < 1) {
+        scrollParent.scrollTop = targetTop;
+        wake();
+        return;
+      }
+      const dur = reduced ? 1 : 360;
+      const t0 = performance.now();
+      const stepScroll = (now: number) => {
+        if (disposed || !scrollParent) return;
+        const t = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        scrollParent.scrollTop = startTop + delta * eased;
+        wake();
+        if (t < 1) scrollTweenRaf = requestAnimationFrame(stepScroll);
+      };
+      scrollTweenRaf = requestAnimationFrame(stepScroll);
+    };
+
+    const onRoomTouchStart = (e: TouchEvent) => {
+      if (!scrollParent || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      touchActive = true;
+      touchAxis = "none";
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchSwiped = false;
+      swipeIndex = syncSwipeIndexFromScroll();
+    };
+
+    const onRoomTouchMove = (e: TouchEvent) => {
+      if (!touchActive || !scrollParent || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+
+      if (touchAxis === "none") {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        touchAxis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
+      }
+      if (touchAxis !== "y") return;
+
+      // Prevent native inertial fling so a strong swipe never skips multiple cards
+      e.preventDefault();
+
+      if (!touchSwiped && Math.abs(dy) >= 26) {
+        touchSwiped = true;
+        const dir = dy < 0 ? 1 : -1;
+        swipeIndex = Math.max(0, Math.min(n, swipeIndex + dir));
+        animateScrollTo(getStepScrollTop(swipeIndex));
+      }
+    };
+
+    const onRoomTouchEnd = () => {
+      touchActive = false;
+      touchAxis = "none";
+    };
+
+    scrollParent?.addEventListener("touchstart", onRoomTouchStart, { passive: true });
+    scrollParent?.addEventListener("touchmove", onRoomTouchMove, { passive: false });
+    scrollParent?.addEventListener("touchend", onRoomTouchEnd, { passive: true });
+    scrollParent?.addEventListener("touchcancel", onRoomTouchEnd, { passive: true });
+
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
@@ -216,7 +314,12 @@ export function StepStack({
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(scrollTweenRaf);
       scrollParent?.removeEventListener("scroll", onScroll);
+      scrollParent?.removeEventListener("touchstart", onRoomTouchStart);
+      scrollParent?.removeEventListener("touchmove", onRoomTouchMove);
+      scrollParent?.removeEventListener("touchend", onRoomTouchEnd);
+      scrollParent?.removeEventListener("touchcancel", onRoomTouchEnd);
       window.removeEventListener("scroll", onScroll);
       io.disconnect();
       ro.disconnect();
